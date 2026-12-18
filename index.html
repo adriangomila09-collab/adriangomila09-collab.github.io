@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>nocturne.ts</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050407;
+      color: #d8d0dc;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      background: #050407;
+    }
+
+    /* =====================================================================
+       PANEL LATERAL DE CÓDIGO (IDE minimalista oscuro)
+       ===================================================================== */
+    .editor-pane {
+      width: 360px;
+      min-width: 280px;
+      max-width: 36vw;
+      height: 100%;
+      background: #09080c;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  min-width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.28s ease;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .app.panel-closed .editor-pane {
+      width: 0;
+      min-width: 0;
+      border-right-color: transparent;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .editor-bar {
+      height: 36px;
+      padding: 0 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      background: #0c0a10;
+      flex-shrink: 0;
+    }
+
+    .win-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .win-dot {
+      width: 8.5px;
+      height: 8.5px;
+      border-radius: 50%;
+    }
+    .win-dot.c1 { background: #b51f3e; }
+    .win-dot.c2 { background: #383042; }
+    .win-dot.c3 { background: #292332; }
+
+    .filename {
+      font-size: 11px;
+      color: #7c7288;
+      letter-spacing: 0.03em;
+    }
+
+    .status-pill {
+      font-size: 10px;
+      color: #e24c6d;
+    }
+
+    .code-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 13px 12px 26px 8px;
+      font-size: 11px;
+      line-height: 1.6;
+      scrollbar-width: none;
+    }
+    .code-scroll::-webkit-scrollbar { display: none; }
+
+    .code-row {
+      display: flex;
+      align-items: baseline;
+      white-space: pre;
+    }
+
+    .ln {
+      width: 26px;
+      text-align: right;
+      padding-right: 10px;
+      color: #383144;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    .code-text { color: #cbc2d4; }
+    .tok-kw  { color: #e24c6d; }
+    .tok-fn  { color: #e8dcf4; }
+    .tok-num { color: #e89f82; }
+    .tok-str { color: #c96f89; }
+    .tok-cm  { color: #544b62; font-style: italic; }
+
+    .caret {
+      display: inline-block;
+      width: 5.5px;
+      height: 12px;
+      background: #e2365c;
+      vertical-align: -2px;
+      margin-left: 1px;
+      box-shadow: 0 0 8px rgba(226, 54, 92, 0.85);
+      animation: blink 0.85s steps(1) infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* =====================================================================
+       ESCENARIO 3D MINIMALISTA (GRANDE, ALTA DEFINICIÓN, CERO TEXTO)
+       ===================================================================== */
+    .stage-pane {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      background: radial-gradient(circle at 50% 45%, #12050b 0%, #060408 55%, #030205 100%);
+      overflow: hidden;
+    }
+
+    #scene {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #scene:active { cursor: grabbing; }
+
+    .stage-actions {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      z-index: 15;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(10, 8, 14, 0.58);
+      color: rgba(220, 210, 228, 0.72);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: rgba(226, 54, 92, 0.5);
+      color: #fff;
+      background: rgba(226, 54, 92, 0.14);
+    }
+
+    @media (max-width: 760px) {
+      .app { flex-direction: column-reverse; }
+      .editor-pane {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        height: 30%;
+        border-right: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .app.panel-closed .editor-pane {
+        height: 0;
+        width: 100%;
+        border-top-color: transparent;
+      }
+      .code-scroll {
+        font-size: 10px;
+        padding: 9px 10px 16px 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <aside class="editor-pane">
+      <div class="editor-bar">
+        <div class="win-dots">
+          <span class="win-dot c1"></span>
+          <span class="win-dot c2"></span>
+          <span class="win-dot c3"></span>
+        </div>
+        <span class="filename">nocturne.ts</span>
+        <span class="status-pill" id="statusPill">compiling...</span>
+      </div>
+      <div class="code-scroll" id="codeScroll">
+        <div id="codeContent"></div>
+      </div>
+    </aside>
+
+    <main class="stage-pane">
+      <canvas id="scene"></canvas>
+      <div class="stage-actions">
+        <button class="icon-btn" id="btnZoomIn" title="Acercar">+</button>
+        <button class="icon-btn" id="btnZoomOut" title="Alejar">−</button>
+        <button class="icon-btn" id="btnToggleCode" title="Mostrar / ocultar código">&lt;/&gt;</button>
+        <button class="icon-btn" id="btnReplay" title="Volver a compilar">↻</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================================
+       CÓDIGO EN DIRECTO (SINCRONIZADO CON LA CONSTRUCCIÓN 3D)
+       ========================================================================= */
+    const SOURCE_LINES = [
+      "// nocturne.ts — high-res 3D code bouquet",
+      "const GOLDEN = Math.PI * (3 - Math.sqrt(5));",
+      "const PALETTE = { crimson: 0xdc143c, obsidian: 0x120d19 };",
+      "",
+      "// 01. stems & sharp thorns",
+      "function weaveStems(count = 7) {",
+      "  return Array.from({ length: count }, (_, i) =>",
+      "    bezier3D(calyx(i), knot(i), base(i)));",
+      "}",
+      "",
+      "// 02. crimson ribbon & dark foliage",
+      "function bindBouquet() {",
+      "  helixRibbon({ y: -1.18, turns: 2.5, tint: 'crimson' });",
+      "  growLeaves({ count: 14, radius: 2.05, veins: true });",
+      "}",
+      "",
+      "// 03. 28-petal Fibonacci sculpted rose",
+      "function sculptPetal(u, v, t, phi) {",
+      "  const tilt = 0.14 + 1.06 * Math.pow(t, 1.06);",
+      "  const cup = (1 - u * u) * 0.24 * Math.sin(v * Math.PI);",
+      "  const lip = Math.max(0, (v - 0.52) / 0.48);",
+      "  const curl = Math.pow(lip, 1.9) * (0.18 + 0.34 * t);",
+      "  const r = r0(t) + v * len(t) * Math.sin(tilt) + cup + curl;",
+      "  const y = y0(t) + v * len(t) * Math.cos(tilt) - curl * 0.6;",
+      "  return polar3D(r, u * width(v, t), y, phi);",
+      "}",
+      "",
+      "// 04. compact dome: 4 blood-red + 3 obsidian-black",
+      "const bouquet = [",
+      "  bloomRose({ pos: [ 0.00, 1.24,  0.02], tint: 'crimson'  }),",
+      "  bloomRose({ pos: [ 1.24, 0.56,  0.72], tint: 'obsidian' }),",
+      "  bloomRose({ pos: [ 0.00, 0.46,  1.44], tint: 'crimson'  }),",
+      "  bloomRose({ pos: [-1.24, 0.56,  0.72], tint: 'obsidian' }),",
+      "  bloomRose({ pos: [-1.24, 0.58, -0.72], tint: 'crimson'  }),",
+      "  bloomRose({ pos: [ 0.00, 0.52, -1.42], tint: 'obsidian' }),",
+      "  bloomRose({ pos: [ 1.24, 0.58, -0.72], tint: 'crimson'  }),",
+      "];",
+      "",
+      "// 05. high-res Z-buffered code shader",
+      "weaveStems(7);",
+      "bindBouquet();",
+      "renderCode3D(bouquet, { petals: 28, rim: 'lunar' });",
+      "orbitCamera({ pitch: 0.42, speed: 0.22 });"
+    ];
+
+    const FULL_SOURCE = SOURCE_LINES.join("\n");
+    const TOTAL_CHARS = FULL_SOURCE.length;
+    const TYPE_DURATION = 9.0;
+
+    const codeContentEl = document.getElementById("codeContent");
+    const codeScrollEl = document.getElementById("codeScroll");
+    const statusPillEl = document.getElementById("statusPill");
+
+    const escapeHtml = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    function highlightLine(line) {
+      if (line.trim().startsWith("//")) return `<span class="tok-cm">${escapeHtml(line)}</span>`;
+      const rx = /('[^']*'|\b(?:const|function|return|true|false)\b|\b(?:Math|Array|from|sin|cos|pow|max|sqrt|PI)\b|\b(?:weaveStems|bezier3D|calyx|knot|base|bindBouquet|helixRibbon|growLeaves|sculptPetal|polar3D|r0|y0|len|width|bloomRose|renderCode3D|orbitCamera)\b|\b0x[0-9a-fA-F]+\b|\b\d+(?:\.\d+)?\b)/g;
+      let out = "", last = 0, m;
+      while ((m = rx.exec(line)) !== null) {
+        if (m.index > last) out += escapeHtml(line.slice(last, m.index));
+        const t = m[0];
+        if (t.startsWith("'")) out += `<span class="tok-str">${escapeHtml(t)}</span>`;
+        else if (/^(const|function|return|true|false)$/.test(t)) out += `<span class="tok-kw">${t}</span>`;
+        else if (/^(0x|\d)/.test(t)) out += `<span class="tok-num">${t}</span>`;
+        else out += `<span class="tok-fn">${t}</span>`;
+        last = m.index + t.length;
+      }
+      if (last < line.length) out += escapeHtml(line.slice(last));
+      return out;
+    }
+
+    let lastRenderedChars = -1;
+    function updateCodePanel(elapsedSec) {
+      const progress = Math.min(1, elapsedSec / TYPE_DURATION);
+      const charCount = Math.floor(TOTAL_CHARS * Math.pow(progress, 0.96));
+      if (charCount === lastRenderedChars) return;
+      lastRenderedChars = charCount;
+
+      const lines = FULL_SOURCE.slice(0, charCount).split("\n");
+      const done = charCount >= TOTAL_CHARS;
+      let html = "";
+      for (let i = 0; i < lines.length; i++) {
+        const num = String(i + 1).padStart(2, "0");
+        const caret = i === lines.length - 1 ? '<span class="caret"></span>' : "";
+        html += `<div class="code-row"><span class="ln">${num}</span><span class="code-text">${highlightLine(lines[i])}${caret}</span></div>`;
+      }
+      codeContentEl.innerHTML = html;
+      codeScrollEl.scrollTop = codeScrollEl.scrollHeight;
+      statusPillEl.textContent = done ? "compiled ✓" : "compiling...";
+      statusPillEl.style.color = done ? "#a898ba" : "#e24c6d";
+    }
+
+    /* =========================================================================
+       MOTOR 3D DE ALTA RESOLUCIÓN — ESCULTURA DE CÓDIGO CON Z-BUFFER REAL
+       ========================================================================= */
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+    const norm3 = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+    const cross3 = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+
+    function buildBasis(upVec, twist = 0) {
+      const y = norm3(...upVec);
+      const ref = Math.abs(y[1]) > 0.96 ? [1, 0, 0] : [0, 1, 0];
+      let x = norm3(...cross3(ref, y));
+      let z = norm3(...cross3(y, x));
+      if (twist !== 0) {
+        const c = Math.cos(twist), s = Math.sin(twist);
+        const nx = [x[0]*c+z[0]*s, x[1]*c+z[1]*s, x[2]*c+z[2]*s];
+        const nz = [-x[0]*s+z[0]*c, -x[1]*s+z[1]*c, -x[2]*s+z[2]*c];
+        x = nx; z = nz;
+      }
+      return { x, y, z };
+    }
+
+    function mulberry32(seed) {
+      return function () {
+        let t = (seed += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const rng = mulberry32(20261218);
+
+    // Rampa de símbolos de código ordenados de trazo fino (sombra) a denso (filo brillante)
+    const CODE_RAMP = ".,:;-~=+<>()[]/\\01{}*#%@";
+    const RAMP_LEN = CODE_RAMP.length;
+
+    const MAT_RED = 0, MAT_BLACK = 1, MAT_STEM = 2, MAT_LEAF = 3, MAT_RIBBON = 4, MAT_THORN = 5;
+    const SHADE_LEVELS = 20;
+    const PALETTES = [];
+    for (let m = 0; m < 6; m++) {
+      const arr = [];
+      for (let i = 0; i < SHADE_LEVELS; i++) {
+        const t = i / (SHADE_LEVELS - 1);
+        let r, g, b;
+        if (m === MAT_RED) {
+          // Terciopelo vino muy oscuro en los pliegues -> rojo sangre intenso -> filo rubí brillante
+          r = Math.round(38 + 217 * Math.pow(t, 0.78));
+          g = Math.round(2 + 24 * Math.pow(t, 1.7) + 140 * Math.pow(t, 4.0));
+          b = Math.round(10 + 36 * Math.pow(t, 1.5) + 145 * Math.pow(t, 3.8));
+        } else if (m === MAT_BLACK) {
+          // Negro obsidiana real en el corazón -> grafito violeta -> filo plateado lunar nítido
+          r = Math.round(14 + 54 * Math.pow(t, 1.55) + 178 * Math.pow(t, 3.2));
+          g = Math.round(11 + 46 * Math.pow(t, 1.65) + 182 * Math.pow(t, 3.2));
+          b = Math.round(20 + 68 * Math.pow(t, 1.45) + 162 * Math.pow(t, 3.1));
+        } else if (m === MAT_STEM) {
+          r = Math.round(12 + 40 * t);
+          g = Math.round(34 + 114 * Math.pow(t, 0.85));
+          b = Math.round(22 + 64 * t);
+        } else if (m === MAT_LEAF) {
+          r = Math.round(10 + 48 * Math.pow(t, 1.1));
+          g = Math.round(32 + 128 * Math.pow(t, 0.88));
+          b = Math.round(20 + 74 * t);
+        } else if (m === MAT_RIBBON) {
+          r = Math.round(64 + 186 * Math.pow(t, 0.82));
+          g = Math.round(6 + 44 * Math.pow(t, 1.9));
+          b = Math.round(18 + 64 * Math.pow(t, 1.7));
+        } else {
+          r = Math.round(110 + 135 * t);
+          g = Math.round(18 + 42 * t);
+          b = Math.round(38 + 56 * t);
+        }
+        arr.push(`rgb(${clamp(r,0,255)},${clamp(g,0,255)},${clamp(b,0,255)})`);
+      }
+      PALETTES.push(arr);
+    }
+
+    /* =========================================================================
+       PÉTALO ESCULPIDO REALISTA (28 PÉTALOS EN ESPIRAL ÁUREA POR ROSA)
+       Produce la espiral inconfundible de una rosa real con sombras profundas
+       en cada pliegue y labios recurvados súper nítidos.
+       ========================================================================= */
+    function evalRosePetal(u, v, t, phi, jH, jW) {
+      const r0 = 0.02 + 0.14 * Math.pow(t, 0.9);
+      const y0 = 0.10 * (1 - t) - 0.08 * t;
+      const L = (0.54 + 0.42 * Math.pow(t, 0.65)) * jH;
+      const Wp = (0.16 + 0.24 * Math.pow(t, 0.72)) * jW;
+      const tilt = 0.08 + 0.66 * Math.pow(t, 1.15);
+
+      // Anchura orgánica acorazonada
+      const wEnv = Math.sin(Math.pow(v, 0.68) * Math.PI * 0.86);
+      const lat = u * Wp * (0.20 + 0.92 * wEnv);
+
+      // Curvatura en cuchara abrazando el capullo
+      const cup = (1 - u * u) * (0.10 + 0.07 * (1 - t)) * Math.sin(v * Math.PI * 0.88);
+
+      // Labio superior recurvado hacia afuera + punta sutil central
+      const lip = Math.max(0, (v - 0.58) / 0.42);
+      const recurveOut = Math.pow(lip, 1.8) * (0.08 + 0.16 * t) * (0.60 + 0.40 * u * u);
+      const recurveDrop = Math.pow(lip, 2.2) * (0.05 + 0.10 * t);
+      const tipPeak = Math.exp(-u * u * 7.5) * Math.pow(lip, 2.0) * 0.06;
+
+      const s = v * L;
+      const rad = r0 + s * Math.sin(tilt) + cup + recurveOut;
+      const up = y0 + s * Math.cos(tilt) * 1.12 - recurveDrop + tipPeak;
+
+      const cp = Math.cos(phi), sp = Math.sin(phi);
+      return [rad * cp - lat * sp, up, rad * sp + lat * cp];
+    }
+
+    // 7 Rosas grandes y compactas (4 Rojo Sangre + 3 Negro Obsidiana)
+    const ROSE_SPECS = [
+      { pos: [ 0.00, 1.26,  0.02], mat: MAT_RED,   scale: 1.12, tStart: 3.30, twist: 0.2 },
+      { pos: [ 1.24, 0.56,  0.72], mat: MAT_BLACK, scale: 1.04, tStart: 3.95, twist: 1.1 },
+      { pos: [ 0.00, 0.46,  1.44], mat: MAT_RED,   scale: 1.08, tStart: 4.50, twist: 2.3 },
+      { pos: [-1.24, 0.56,  0.72], mat: MAT_BLACK, scale: 1.04, tStart: 5.05, twist: 3.4 },
+      { pos: [-1.24, 0.58, -0.72], mat: MAT_RED,   scale: 1.03, tStart: 5.60, twist: 4.2 },
+      { pos: [ 0.00, 0.52, -1.42], mat: MAT_BLACK, scale: 1.04, tStart: 6.15, twist: 5.1 },
+      { pos: [ 1.24, 0.58, -0.72], mat: MAT_RED,   scale: 1.03, tStart: 6.70, twist: 0.8 }
+    ];
+
+    const rawPoints = [];
+    function pushPoint(x, y, z, nx, ny, nz, mat, ao, edge, appearAt, scatterAmp = 1.0) {
+      const sa = rng() * Math.PI * 2;
+      const se = (rng() - 0.5) * Math.PI;
+      const sr = (0.8 + rng() * 1.4) * scatterAmp;
+      rawPoints.push(
+        x, y, z,
+        nx, ny, nz,
+        mat, ao, edge, appearAt,
+        Math.cos(sa) * Math.cos(se) * sr,
+        Math.sin(se) * sr + 0.45,
+        Math.sin(sa) * Math.cos(se) * sr
+      );
+    }
+
+    const APEX = [0, -1.45, 0];
+    const PETALS_PER_ROSE = 28;
+
+    // 1) CONSTRUIR LAS 7 ROSAS DE ALTA DEFINICIÓN + TALLOS + ESPINAS
+    ROSE_SPECS.forEach((spec, idx) => {
+      const [px, py, pz] = spec.pos;
+      const dir = [px - APEX[0], (py - APEX[1]) * 1.18, pz - APEX[2]];
+      const basis = buildBasis(dir, spec.twist);
+
+      const toWorld = (lx, ly, lz) => [
+        px + (basis.x[0]*lx + basis.y[0]*ly + basis.z[0]*lz) * spec.scale,
+        py + (basis.x[1]*lx + basis.y[1]*ly + basis.z[1]*lz) * spec.scale,
+        pz + (basis.x[2]*lx + basis.y[2]*ly + basis.z[2]*lz) * spec.scale
+      ];
+      const vecWorld = (lx, ly, lz) => norm3(
+        basis.x[0]*lx + basis.y[0]*ly + basis.z[0]*lz,
+        basis.x[1]*lx + basis.y[1]*ly + basis.z[1]*lz,
+        basis.x[2]*lx + basis.y[2]*ly + basis.z[2]*lz
+      );
+
+      for (let pi = 0; pi < PETALS_PER_ROSE; pi++) {
+        const t = pi / (PETALS_PER_ROSE - 1);
+        const phi = pi * GOLDEN_ANGLE + (rng() - 0.5) * 0.1;
+        const jH = 0.95 + rng() * 0.1;
+        const jW = 0.95 + rng() * 0.1;
+        // Florecimiento desde el capullo central (t=0) hacia afuera (t=1)
+        const petalTime = spec.tStart + t * 0.85;
+
+        const nU = Math.round(13 + 11 * t);
+        const nV = Math.round(11 + 10 * t);
+
+        for (let iv = 1; iv <= nV; iv++) {
+          const v = iv / nV;
+          const vPrev = Math.max(0, v - 0.04);
+          // Sombra profunda en el interior del pétalo (clave para leer cada espiral!)
+          const ao = Math.pow(v, 1.35) * (0.32 + 0.68 * Math.pow(t, 0.42));
+          const lipEdge = Math.pow(Math.max(0, (v - 0.80) / 0.20), 1.5);
+
+          for (let iu = 0; iu <= nU; iu++) {
+            const u = -1 + (iu / nU) * 2;
+            const uNext = Math.min(1, u + 0.08);
+            const uPrev = Math.max(-1, u - 0.08);
+
+            const p0 = evalRosePetal(u, v, t, phi, jH, jW);
+            const pU1 = evalRosePetal(uNext, v, t, phi, jH, jW);
+            const pU0 = evalRosePetal(uPrev, v, t, phi, jH, jW);
+            const pV0 = evalRosePetal(u, vPrev, t, phi, jH, jW);
+
+            const du = [pU1[0] - pU0[0], pU1[1] - pU0[1], pU1[2] - pU0[2]];
+            const dv = [p0[0] - pV0[0], p0[1] - pV0[1], p0[2] - pV0[2]];
+            const ln = norm3(...cross3(du, dv));
+
+            const wp = toWorld(p0[0], p0[1], p0[2]);
+            const wn = vecWorld(ln[0], ln[1], ln[2]);
+
+            const sideEdge = Math.pow(Math.max(0, (Math.abs(u) - 0.82) / 0.18), 1.8) * v * 0.55;
+            const edge = Math.min(1, lipEdge + sideEdge);
+
+            pushPoint(
+              wp[0], wp[1], wp[2],
+              wn[0], wn[1], wn[2],
+              spec.mat, ao, edge,
+              petalTime + v * 0.08,
+              0.75
+            );
+          }
+        }
+      }
+
+      // Cáliz + Tallo compacto y elegante
+      const calyxPos = toWorld(0, -0.22, 0);
+      const knotAngle = Math.atan2(pz, px) + idx * 0.14;
+      const knotR = idx === 0 ? 0.04 : 0.22;
+      const knotPos = [Math.cos(knotAngle) * knotR, -1.24, Math.sin(knotAngle) * knotR];
+      const endR = idx === 0 ? 0.08 : 0.46;
+      const endPos = [Math.cos(knotAngle + 0.16) * endR, -2.28 - (idx % 2) * 0.08, Math.sin(knotAngle + 0.16) * endR];
+
+      const STEM_STEPS = 64;
+      for (let s = 0; s <= STEM_STEPS; s++) {
+        const frac = s / STEM_STEPS, u = 1 - frac;
+        let sx, sy, sz;
+        if (u <= 0.56) {
+          const t = u / 0.56, mt = 1 - t;
+          const cx = lerp(calyxPos[0], knotPos[0], 0.45) * 0.82;
+          const cy = lerp(calyxPos[1], knotPos[1], 0.50);
+          const cz = lerp(calyxPos[2], knotPos[2], 0.45) * 0.82;
+          sx = mt*mt*calyxPos[0] + 2*mt*t*cx + t*t*knotPos[0];
+          sy = mt*mt*calyxPos[1] + 2*mt*t*cy + t*t*knotPos[1];
+          sz = mt*mt*calyxPos[2] + 2*mt*t*cz + t*t*knotPos[2];
+        } else {
+          const t = (u - 0.56) / 0.44;
+          sx = lerp(knotPos[0], endPos[0], t);
+          sy = lerp(knotPos[1], endPos[1], t);
+          sz = lerp(knotPos[2], endPos[2], t);
+        }
+
+        const stemTime = 0.35 + frac * 1.4 + idx * 0.04;
+        for (let c = 0; c < 8; c++) {
+          const ca = (c / 8) * Math.PI * 2 + s * 0.25;
+          const nx = Math.cos(ca), nz = Math.sin(ca);
+          pushPoint(sx + nx * 0.072, sy, sz + nz * 0.072, nx, 0.15, nz, MAT_STEM, 0.65, 0.1, stemTime, 0.3);
+        }
+
+        if (s > 10 && s < STEM_STEPS - 10 && s % 14 === 0) {
+          const ta = s * 1.7 + idx * 1.9;
+          for (let k = 1; k <= 5; k++) {
+            const tr = 0.06 + k * 0.032;
+            pushPoint(sx + Math.cos(ta)*tr, sy + k*0.014, sz + Math.sin(ta)*tr, Math.cos(ta), 0.4, Math.sin(ta), MAT_THORN, 0.85, 0.4, stemTime + 0.1, 0.25);
+          }
+        }
+      }
+    });
+
+    // 2) LAZO CARMESÍ EN ESPIRAL ALREDEDOR DE LA CINTURA DEL RAMO
+    for (let i = 0; i <= 200; i++) {
+      const f = i / 200, ang = f * Math.PI * 2 * 2.5;
+      const ry = -1.04 - f * 0.44, rad = 0.36 + Math.sin(ang * 2) * 0.022;
+      const nx = Math.cos(ang), nz = Math.sin(ang);
+      for (let band = -2; band <= 2; band++) {
+        pushPoint(nx*rad, ry + band*0.025, nz*rad, nx, 0.12, nz, MAT_RIBBON, 0.72, Math.abs(band) === 2 ? 0.55 : 0.12, 1.80 + f * 0.65, 0.35);
+      }
+    }
+    for (let side = -1; side <= 1; side += 2) {
+      for (let k = 0; k <= 34; k++) {
+        const u = k / 34;
+        const rx = side * (0.28 + u * 0.38) + Math.sin(u * 4.0 + side) * 0.07 * u;
+        const ry = -1.40 - u * 0.88;
+        const rz = 0.30 + Math.cos(u * 3.0) * 0.08 * u;
+        for (let w = -1; w <= 1; w++) {
+          pushPoint(rx + w * 0.03, ry, rz, side * 0.3, 0.2, 0.9, MAT_RIBBON, 0.75, w === 0 ? 0.15 : 0.5, 2.25 + u * 0.4, 0.3);
+        }
+      }
+    }
+
+    // 3) COLLAR DE 14 HOJAS OSCURAS DE CÓDIGO CON NERVADURA
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + (rng() - 0.5) * 0.12;
+      const tier = i % 2;
+      const origin = [Math.cos(a) * 0.58, tier === 0 ? -0.18 : -0.52, Math.sin(a) * 0.58];
+      const lb = buildBasis(norm3(Math.cos(a) * 1.12, tier === 0 ? 0.12 : -0.14, Math.sin(a) * 1.12), (rng() - 0.5) * 0.4);
+      const len = (tier === 0 ? 1.52 : 1.24) + rng() * 0.16;
+      const wid = 0.48 + rng() * 0.08;
+      const tLeaf = 2.05 + i * 0.07;
+
+      for (let iv = 1; iv <= 18; iv++) {
+        const v = iv / 18;
+        const halfW = wid * Math.sin(Math.pow(v, 0.72) * Math.PI);
+        const drop = -0.25 * v * v;
+        const stepsU = Math.max(4, Math.round(halfW * 20));
+        for (let iu = -stepsU; iu <= stepsU; iu++) {
+          const u = iu / stepsU;
+          const lx = u * halfW, ly = v * len, lz = drop - Math.abs(u) * 0.07;
+          const isVeinOrEdge = Math.abs(u) > 0.86 || Math.abs(u) < 0.10;
+          pushPoint(
+            origin[0] + lb.x[0]*lx + lb.y[0]*ly + lb.z[0]*lz,
+            origin[1] + lb.x[1]*lx + lb.y[1]*ly + lb.z[1]*lz,
+            origin[2] + lb.x[2]*lx + lb.y[2]*ly + lb.z[2]*lz,
+            lb.z[0], lb.z[1] + 0.5, lb.z[2],
+            MAT_LEAF, 0.35 + 0.65 * v, isVeinOrEdge ? 0.45 : 0.05,
+            tLeaf + v * 0.3, 0.4
+          );
+        }
+      }
+    }
+
+    const STRIDE = 13;
+    const NUM_POINTS = rawPoints.length / STRIDE;
+    const P_X = new Float32Array(NUM_POINTS), P_Y = new Float32Array(NUM_POINTS), P_Z = new Float32Array(NUM_POINTS);
+    const N_X = new Float32Array(NUM_POINTS), N_Y = new Float32Array(NUM_POINTS), N_Z = new Float32Array(NUM_POINTS);
+    const P_MAT = new Uint8Array(NUM_POINTS);
+    const P_AO = new Float32Array(NUM_POINTS), P_EDGE = new Float32Array(NUM_POINTS), P_TIME = new Float32Array(NUM_POINTS);
+    const S_X = new Float32Array(NUM_POINTS), S_Y = new Float32Array(NUM_POINTS), S_Z = new Float32Array(NUM_POINTS);
+
+    for (let i = 0; i < NUM_POINTS; i++) {
+      const o = i * STRIDE;
+      P_X[i] = rawPoints[o];     P_Y[i] = rawPoints[o + 1]; P_Z[i] = rawPoints[o + 2];
+      N_X[i] = rawPoints[o + 3]; N_Y[i] = rawPoints[o + 4]; N_Z[i] = rawPoints[o + 5];
+      P_MAT[i] = rawPoints[o + 6];
+      P_AO[i] = rawPoints[o + 7]; P_EDGE[i] = rawPoints[o + 8]; P_TIME[i] = rawPoints[o + 9];
+      S_X[i] = rawPoints[o + 10]; S_Y[i] = rawPoints[o + 11]; S_Z[i] = rawPoints[o + 12];
+    }
+
+    /* =========================================================================
+       Z-BUFFER DE ALTA DEFINICIÓN (REJILLA FINA DE CARACTERES DE CÓDIGO)
+       ========================================================================= */
+    let W = 0, H = 0, DPR = 1;
+    let CELL_W = 5.0, CELL_H = 7.4, FONT_SIZE = 8;
+    let COLS = 0, ROWS = 0;
+    let zBuf = new Float32Array(0), idxBuf = new Int32Array(0), lumBuf = new Float32Array(0), occupied = new Int32Array(0);
+
+    const TOTAL_BUCKETS = 6 * SHADE_LEVELS;
+    const buckets = Array.from({ length: TOTAL_BUCKETS }, () => []);
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(1, rect.width);
+      H = Math.max(1, rect.height);
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      // Rejilla fina de micro-código -> muchísimo más detalle por cada pétalo
+      const baseDim = Math.min(W, H);
+      FONT_SIZE = clamp(Math.round(baseDim * 0.0115), 7, 10);
+      CELL_W = FONT_SIZE * 0.62;
+      CELL_H = FONT_SIZE * 0.90;
+      COLS = Math.ceil(W / CELL_W);
+      ROWS = Math.ceil(H / CELL_H);
+      const total = COLS * ROWS;
+      zBuf = new Float32Array(total);
+      idxBuf = new Int32Array(total);
+      lumBuf = new Float32Array(total);
+      occupied = new Int32Array(total);
+    }
+
+    new ResizeObserver(resize).observe(canvas.parentElement);
+    resize();
+
+    /* =========================================================================
+       CÁMARA ORBITAL CERCANA (ENCUADRE GRANDE Y PROTAGONISTA)
+       ========================================================================= */
+    const cam = {
+      yaw: 0.42,
+      pitch: 0.42,
+      targetYaw: 0.42,
+      targetPitch: 0.42,
+      zoom: 1.0,
+      targetZoom: 1.0,
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    const LIGHT_KEY = norm3(-0.45, 0.72, 0.53);
+    const LIGHT_RIM = norm3(0.52, 0.15, -0.84);
+    let startTime = performance.now();
+
+    function render(now) {
+      requestAnimationFrame(render);
+      const elapsed = (now - startTime) * 0.001;
+
+      updateCodePanel(elapsed);
+
+      if (!cam.dragging) {
+        cam.targetYaw += (elapsed < TYPE_DURATION ? 0.28 : 0.22) * 0.016;
+      }
+      cam.yaw = lerp(cam.yaw, cam.targetYaw, 0.085);
+      cam.pitch = lerp(cam.pitch, cam.targetPitch, 0.085);
+      cam.zoom = lerp(cam.zoom, cam.targetZoom, 0.09);
+
+      const sinY = Math.sin(cam.yaw), cosY = Math.cos(cam.yaw);
+      const sinP = Math.sin(cam.pitch), cosP = Math.cos(cam.pitch);
+
+      const minDim = Math.min(W, H);
+      const focal = minDim * 1.88 * cam.zoom;
+      const camDist = 8.4;
+      const cx = W * 0.5;
+      const cy = H * 0.51;
+      const yOffset = 0.22;
+
+      const bg = ctx.createRadialGradient(cx, cy - minDim * 0.05, 8, cx, cy, minDim * 0.68);
+      bg.addColorStop(0, "rgb(36, 5, 15)");
+      bg.addColorStop(0.52, "rgb(9, 4, 8)");
+      bg.addColorStop(1, "rgb(4, 3, 6)");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      zBuf.fill(-1e9);
+      let occCount = 0;
+
+      // 1) Proyección rápida al Z-buffer
+      for (let i = 0; i < NUM_POINTS; i++) {
+        const tA = P_TIME[i];
+        if (elapsed < tA) continue;
+        const dt = elapsed - tA;
+        let px = P_X[i], py = P_Y[i], pz = P_Z[i];
+        if (dt < 0.62) {
+          const inv = 1 - easeOutCubic(dt / 0.62);
+          px += S_X[i] * inv;
+          py += S_Y[i] * inv;
+          pz += S_Z[i] * inv;
+        }
+
+        const wy = py + yOffset;
+        const x1 = px * cosY - pz * sinY;
+        const z1 = px * sinY + pz * cosY;
+        const y2 = wy * cosP - z1 * sinP;
+        const z2 = wy * sinP + z1 * cosP;
+        const depth = camDist - z2;
+        if (depth < 1.2) continue;
+
+        const invD = focal / depth;
+        const col = Math.floor((cx + x1 * invD) / CELL_W);
+        const row = Math.floor((cy - y2 * invD) / CELL_H);
+        if (col < 0 || col >= COLS || row < 0 || row >= ROWS) continue;
+
+        const cell = row * COLS + col;
+        if (z2 <= zBuf[cell]) continue;
+
+        if (zBuf[cell] < -1e8) occupied[occCount++] = cell;
+        zBuf[cell] = z2;
+        idxBuf[cell] = i;
+      }
+
+      // 2) Sombreado diferido 3D con contraste de pétalos y borde lunar
+      for (let b = 0; b < TOTAL_BUCKETS; b++) buckets[b].length = 0;
+
+      for (let k = 0; k < occCount; k++) {
+        const cell = occupied[k];
+        const i = idxBuf[cell];
+        const z2 = zBuf[cell];
+        const dt = elapsed - P_TIME[i];
+        const spark = dt < 0.62 ? (1 - easeOutCubic(dt / 0.62)) * 0.45 : 0;
+
+        const nx0 = N_X[i], ny0 = N_Y[i], nz0 = N_Z[i];
+        let nx = nx0 * cosY - nz0 * sinY;
+        const nz1 = nx0 * sinY + nz0 * cosY;
+        let ny = ny0 * cosP - nz1 * sinP;
+        let nz = ny0 * sinP + nz1 * cosP;
+        if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+
+        const diff = Math.max(0, nx * LIGHT_KEY[0] + ny * LIGHT_KEY[1] + nz * LIGHT_KEY[2]);
+        const rim = Math.max(0, nx * LIGHT_RIM[0] + ny * LIGHT_RIM[1] + nz * LIGHT_RIM[2]);
+        const fresnel = Math.pow(1 - clamp(nz, 0, 1), 2.1);
+        const spec = Math.pow(diff, 7) * 0.42;
+        const depthLight = clamp((z2 + 2.6) / 5.0, 0.36, 1.08);
+
+        const mat = P_MAT[i];
+        const ao = P_AO[i];
+        const edge = P_EDGE[i];
+
+        let lum;
+        if (mat === MAT_BLACK) {
+          // Obsidiana: centro muy negro, filo del pétalo iluminado en plata nítida
+          lum = ((0.06 + 0.28 * diff + 0.42 * fresnel + 0.22 * rim + 0.30 * spec) * ao + edge * 0.56 + spark) * depthLight;
+        } else if (mat === MAT_RED) {
+          // Rojo sangre: pliegues vino oscuros, pétalos carmesí y labios rubí luminosos
+          lum = ((0.12 + 0.56 * diff + 0.28 * fresnel + 0.24 * spec) * ao + edge * 0.46 + spark) * depthLight;
+        } else {
+          lum = ((0.16 + 0.52 * diff + 0.25 * fresnel) * ao + edge * 0.32 + spark) * depthLight;
+        }
+
+        const cl = clamp(lum, 0.03, 1.0);
+        lumBuf[cell] = cl;
+        const level = Math.min(SHADE_LEVELS - 1, Math.floor(cl * SHADE_LEVELS));
+        buckets[mat * SHADE_LEVELS + level].push(cell);
+      }
+
+      // 3) Renderizado nítido por cubeta de color
+      ctx.font = `600 ${FONT_SIZE}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let b = 0; b < TOTAL_BUCKETS; b++) {
+        const list = buckets[b];
+        if (list.length === 0) continue;
+        ctx.fillStyle = PALETTES[Math.floor(b / SHADE_LEVELS)][b % SHADE_LEVELS];
+        for (let j = 0; j < list.length; j++) {
+          const cell = list[j];
+          const col = cell % COLS;
+          const row = (cell - col) / COLS;
+          const chIdx = Math.min(RAMP_LEN - 1, Math.floor(lumBuf[cell] * RAMP_LEN));
+          ctx.fillText(CODE_RAMP[chIdx], (col + 0.5) * CELL_W, (row + 0.5) * CELL_H);
+        }
+      }
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      cam.dragging = true;
+      cam.lastX = e.clientX;
+      cam.lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!cam.dragging) return;
+      cam.targetYaw += (e.clientX - cam.lastX) * 0.0085;
+      cam.targetPitch = clamp(cam.targetPitch + (e.clientY - cam.lastY) * 0.007, -0.45, 1.05);
+      cam.lastX = e.clientX;
+      cam.lastY = e.clientY;
+    });
+    const endDrag = () => { cam.dragging = false; };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      cam.targetZoom = clamp(cam.targetZoom - e.deltaY * 0.0008, 0.72, 1.65);
+    }, { passive: false });
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => {
+      cam.targetZoom = clamp(cam.targetZoom + 0.16, 0.72, 1.65);
+    });
+    document.getElementById("btnZoomOut").addEventListener("click", () => {
+      cam.targetZoom = clamp(cam.targetZoom - 0.16, 0.72, 1.65);
+    });
+    document.getElementById("btnToggleCode").addEventListener("click", () => {
+      document.getElementById("appRoot").classList.toggle("panel-closed");
+    });
+    document.getElementById("btnReplay").addEventListener("click", () => {
+      startTime = performance.now();
+      lastRenderedChars = -1;
+      cam.targetYaw = 0.42;
+      cam.targetPitch = 0.42;
+      cam.targetZoom = 1.0;
+    });
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
