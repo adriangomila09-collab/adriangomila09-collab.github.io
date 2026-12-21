@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Paisajes Nocturnos</title>
   <style>
     * {
@@ -23,20 +22,6 @@
       user-select: none;
     }
 
-    /* Reproductor YouTube DENTRO del viewport (detrás del canvas opaco) para que Chrome/Safari nunca lo bloqueen */
-    #yt-holder {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%);
-      width: 280px;
-      height: 158px;
-      z-index: 1;
-      opacity: 1;
-      pointer-events: none;
-      overflow: hidden;
-    }
-
     #stage {
       position: fixed;
       inset: 0;
@@ -47,7 +32,7 @@
     }
 
     /* =====================================================================
-       REPRODUCTOR VISUAL ESTILO SPOTIFY (CON CARÁTULA HD Y COLA DESPLEGABLE)
+       REPRODUCTOR FLOTANTE MINIMALISTA (MP3 DIRECTO, 0 ANUNCIOS)
        ===================================================================== */
     .player-wrap {
       position: fixed;
@@ -103,16 +88,13 @@
       overflow: hidden;
       flex-shrink: 0;
       background: #141826;
-      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
     .q-thumb img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-    }
-    .q-thumb img.yt-crop {
-      transform: scale(1.36);
     }
 
     .q-meta { flex: 1; min-width: 0; }
@@ -169,7 +151,7 @@
       flex-shrink: 0;
       background: #141826;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       position: relative;
     }
 
@@ -178,21 +160,6 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: opacity 0.25s ease;
-    }
-    .cover-box img.yt-crop {
-      transform: scale(1.36);
-    }
-
-    .cover-fallback {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 16px;
-      color: rgba(255, 255, 255, 0.92);
     }
 
     .track-meta {
@@ -325,7 +292,7 @@
 
     .scrub-bar {
       flex: 1;
-      height: 12px;
+      height: 16px;
       display: flex;
       align-items: center;
       cursor: pointer;
@@ -345,7 +312,7 @@
       border-radius: 999px;
       background: #ffffff;
       position: relative;
-      transition: width 0.22s linear, background 0.2s ease;
+      transition: width 0.2s linear, background 0.2s ease;
     }
 
     .scrub-bar:hover .scrub-fill { background: var(--accent); }
@@ -373,28 +340,24 @@
   </style>
 </head>
 <body>
-  <!-- Reproductor YouTube dentro del viewport detrás del lienzo -->
-  <div id="yt-holder"><div id="yt-player"></div></div>
-  <audio id="audioFallback" preload="auto" crossorigin="anonymous"></audio>
-
+  <audio id="audioPlayer" preload="metadata" playsinline></audio>
   <canvas id="stage"></canvas>
 
-  <!-- Reproductor visual estilo Spotify -->
+  <!-- Reproductor minimalista sin anuncios -->
   <div class="player-wrap" id="playerWrap">
     <div class="queue-drawer" id="queueDrawer"></div>
 
     <div class="sp-card">
       <div class="sp-top">
         <div class="cover-box" id="coverBox">
-          <div class="cover-fallback" id="coverFallback"></div>
           <img id="coverImg" alt="Carátula" />
         </div>
 
         <div class="track-meta">
-          <div class="track-title" id="trackTitle">Cero</div>
+          <div class="track-title" id="trackTitle">Clair de Lune</div>
           <div class="track-sub">
             <span class="mini-eq" id="miniEq"><span></span><span></span><span></span></span>
-            <span class="track-artist" id="trackArtist">Dani Martín</span>
+            <span class="track-artist" id="trackArtist">Claude Debussy</span>
             <span class="status-tag" id="statusTag"></span>
           </div>
         </div>
@@ -410,7 +373,7 @@
           <button class="sp-icon-btn" id="btnNext" aria-label="Siguiente" title="Siguiente">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
           </button>
-          <button class="sp-icon-btn" id="btnQueue" aria-label="Canciones de este paisaje" title="Canciones de este paisaje">
+          <button class="sp-icon-btn" id="btnQueue" aria-label="Lista de este paisaje" title="Lista de este paisaje">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h14v2H3V6zm0 5h14v2H3v-2zm0 5h10v2H3v-2zm16-1v-4h2v6.5a2.5 2.5 0 1 1-2-2.45V15z"/></svg>
           </button>
         </div>
@@ -423,39 +386,197 @@
             <div class="scrub-fill" id="scrubFill"><span class="scrub-thumb"></span></div>
           </div>
         </div>
-        <span class="time-lbl right" id="timeTot">4:18</span>
+        <span class="time-lbl right" id="timeTot">4:47</span>
       </div>
     </div>
   </div>
 
   <script>
     /* =========================================================================
-       PLAYLIST POR PAISAJE — 3 CANCIONES REALES POR ARTISTA
-       - Si añades un archivo propio en `audioFile` (ej: "audio/cero.mp3"),
-         suena directamente sin anuncios y al instante.
-       - Si `audioFile` está vacío, reproduce la canción completa desde 0:00 vía YouTube.
-       - Carátulas oficiales cuadradas en HD (600x600) vía iTunes API.
+       9 PIEZAS DE PIANO NOCTURNO (DOMINIO PÚBLICO / MUSOPEN — 0 ANUNCIOS)
+       MP3 directos verificados con streaming inmediato en iPhone, Android y PC.
        ========================================================================= */
     const SCENE_PLAYLISTS = [
-      // Paisaje 0: Playa de Noche -> Dani Martín
+      // Paisaje 0: Playa de Noche
       [
-        { title: "Cero",               artist: "Dani Martín",             query: "Dani Martin Cero",                 youtubeId: "HUGuH7NPb4g", audioFile: "", dur: "4:18", grad: ["#1c2d5a", "#6e3b6e"] },
-        { title: "Qué Bonita la Vida", artist: "Dani Martín",             query: "Dani Martin Que Bonita la Vida",   youtubeId: "XBuYmneAQ28", audioFile: "", dur: "3:44", grad: ["#18345e", "#3c6e8f"] },
-        { title: "Emocional",          artist: "Dani Martín",             query: "Dani Martin Emocional",            youtubeId: "U0-iZ-MXM34", audioFile: "", dur: "4:02", grad: ["#291c4a", "#783b5c"] }
+        {
+          title: "Clair de Lune",
+          artist: "Claude Debussy",
+          dur: "4:47",
+          url: "https://archive.org/download/ClaireDeLune_201309/Claire%20de%20lune.mp3",
+          art: { theme: "moon", c1: "#090f26", c2: "#243b6b", accent: "#f8b4d9", accent2: "#dcebff" }
+        },
+        {
+          title: "Nocturne Op. 9 No. 2",
+          artist: "Frédéric Chopin",
+          dur: "4:36",
+          url: "https://archive.org/download/musopen-chopin/Nocturne%20Op.%209%20no.%202%20in%20E%20flat%20major.mp3",
+          art: { theme: "waves", c1: "#0d132b", c2: "#4b2c5e", accent: "#f5b8dc", accent2: "#9ec5ff" }
+        },
+        {
+          title: "Gymnopédie No. 1",
+          artist: "Erik Satie",
+          dur: "4:03",
+          url: "https://archive.org/download/GymnopedieNo.1/Gymnopedie%20No.1.mp3",
+          art: { theme: "shell", c1: "#0b1630", c2: "#224d6e", accent: "#ffd0e8", accent2: "#8ed8f8" }
+        }
       ],
-      // Paisaje 1: Bosque de Luciérnagas -> Quevedo
+      // Paisaje 1: Bosque de Luciérnagas
       [
-        { title: "Columbia",           artist: "Quevedo",                 query: "Quevedo Columbia",                 youtubeId: "QlZNGcVfeF0", audioFile: "", dur: "3:06", grad: ["#102c2b", "#b87424"] },
-        { title: "Vista al Mar",       artist: "Quevedo",                 query: "Quevedo Vista al Mar",             youtubeId: "1Rgc58HftaE", audioFile: "", dur: "3:01", grad: ["#0f2438", "#2d6a6a"] },
-        { title: "Playa del Inglés",   artist: "Quevedo, Myke Towers",    query: "Quevedo Playa del Ingles",         youtubeId: "yYVCf-y2YmE", audioFile: "", dur: "3:57", grad: ["#221d38", "#c46b38"] }
+        {
+          title: "Nocturne en Do♯ menor",
+          artist: "Frédéric Chopin",
+          dur: "3:58",
+          url: "https://archive.org/download/musopen-chopin/Nocturne%20B.%2049%20in%20C%20sharp%20minor%20%27Lento%20con%20gran%20espressione%27%20%281%29.mp3",
+          art: { theme: "lantern", c1: "#06141a", c2: "#163b3e", accent: "#ffd166", accent2: "#7fe0c8" }
+        },
+        {
+          title: "Arabesque No. 1",
+          artist: "Claude Debussy",
+          dur: "4:24",
+          url: "https://archive.org/download/Arabesque_116/Arabesque.mp3",
+          art: { theme: "fireflies", c1: "#08171c", c2: "#1e473c", accent: "#ffe082", accent2: "#6ee7b7" }
+        },
+        {
+          title: "Gymnopédie No. 3",
+          artist: "Erik Satie",
+          dur: "3:09",
+          url: "https://archive.org/download/Gymnopedie_201309/Gymnop%C3%A9die%20No.%203.mp3",
+          art: { theme: "mist", c1: "#07131a", c2: "#243b4a", accent: "#f7c86a", accent2: "#8adbd2" }
+        }
       ],
-      // Paisaje 2: Lago de Auroras -> Aitana
+      // Paisaje 2: Lago de Auroras
       [
-        { title: "Akureyri",           artist: "Aitana, Sebastián Yatra", query: "Aitana Akureyri",                  youtubeId: "2FOYmlLW1bw", audioFile: "", dur: "3:36", grad: ["#0e2a47", "#38b2ac"] },
-        { title: "Vas a Quedarte",     artist: "Aitana",                  query: "Aitana Vas a Quedarte",            youtubeId: "e8vI0pYLcYU", audioFile: "", dur: "3:46", grad: ["#26194d", "#884ea0"] },
-        { title: "Formentera",         artist: "Aitana, Nicki Nicole",    query: "Aitana Formentera",                youtubeId: "9YqlmvpWLUg", audioFile: "", dur: "3:27", grad: ["#17294d", "#c9569c"] }
+        {
+          title: "Claro de Luna (Adagio)",
+          artist: "Ludwig van Beethoven",
+          dur: "6:00",
+          url: "https://archive.org/download/SonataNo.14MoonlightOp.27No.2/Sonata%20No.%2014%20Moonlight%20-%20Op.%2027%2C%20No.%202%2C%201st%20movement.mp3",
+          art: { theme: "aurora", c1: "#070b1e", c2: "#17325c", accent: "#7aefff", accent2: "#c084fc" }
+        },
+        {
+          title: "Nocturne Op. 27 No. 2",
+          artist: "Frédéric Chopin",
+          dur: "6:17",
+          url: "https://archive.org/download/musopen-chopin/NocturneOp27No2.mp3",
+          art: { theme: "crystal", c1: "#090e26", c2: "#25295e", accent: "#8bf3ff", accent2: "#6ee7b7" }
+        },
+        {
+          title: "Nocturne Op. 9 No. 1",
+          artist: "Frédéric Chopin",
+          dur: "5:37",
+          url: "https://archive.org/download/musopen-chopin/NocturneOp.9No.1InBFlatMinor.mp3",
+          art: { theme: "peaks", c1: "#0a0c21", c2: "#312459", accent: "#9ae6ff", accent2: "#f0abfc" }
+        }
       ]
     ];
+
+    /* =========================================================================
+       GENERADOR DE CARÁTULAS NOCTURNAS EN SVG (INSTANTÁNEAS Y A JUEGO)
+       ========================================================================= */
+    const coverCache = new Map();
+    function makeCoverDataUrl(tr) {
+      if (coverCache.has(tr.url)) return coverCache.get(tr.url);
+      const { theme, c1, c2, accent, accent2 } = tr.art;
+      let artSvg = "";
+
+      if (theme === "moon") {
+        artSvg = `
+          <circle cx="84" cy="38" r="24" fill="${accent2}" opacity="0.16"/>
+          <circle cx="84" cy="38" r="13" fill="#eef4ff"/>
+          <path d="M0 78 Q30 72 60 78 T120 76 L120 120 L0 120 Z" fill="#09132b" opacity="0.9"/>
+          <rect x="74" y="84" width="20" height="3" rx="1.5" fill="${accent2}" opacity="0.8"/>
+          <rect x="70" y="92" width="28" height="3" rx="1.5" fill="${accent2}" opacity="0.55"/>
+          <rect x="76" y="100" width="16" height="2.5" rx="1.2" fill="${accent}" opacity="0.5"/>
+          <circle cx="24" cy="24" r="1.6" fill="#fff"/><circle cx="44" cy="18" r="1.2" fill="${accent}"/>
+          <circle cx="18" cy="48" r="1.2" fill="#fff" opacity="0.7"/>`;
+      } else if (theme === "waves") {
+        artSvg = `
+          <circle cx="34" cy="34" r="22" fill="${accent}" opacity="0.18"/>
+          <circle cx="34" cy="34" r="10" fill="#fff2fa"/>
+          <path d="M0 72 Q30 62 60 72 T120 72 L120 120 L0 120 Z" fill="${accent2}" opacity="0.16"/>
+          <path d="M0 84 Q30 74 60 84 T120 84 L120 120 L0 120 Z" fill="${accent}" opacity="0.22"/>
+          <path d="M0 96 Q30 88 60 96 T120 96 L120 120 L0 120 Z" fill="#070b1a" opacity="0.85"/>
+          <circle cx="92" cy="24" r="1.5" fill="#fff"/><circle cx="72" cy="38" r="1.2" fill="${accent2}"/>`;
+      } else if (theme === "shell") {
+        artSvg = `
+          <circle cx="60" cy="60" r="34" fill="${accent}" opacity="0.14"/>
+          <path d="M60 32 C78 32 90 48 86 68 L60 86 L34 68 C30 48 42 32 60 32 Z" fill="${accent}" opacity="0.82"/>
+          <path d="M60 34 L60 84 M48 38 L57 82 M72 38 L63 82" stroke="#162344" stroke-width="2" opacity="0.55"/>
+          <circle cx="60" cy="56" r="5" fill="#ffffff"/>
+          <circle cx="22" cy="26" r="1.4" fill="#fff"/><circle cx="98" cy="32" r="1.6" fill="${accent2}"/>`;
+      } else if (theme === "lantern") {
+        artSvg = `
+          <circle cx="60" cy="58" r="36" fill="${accent}" opacity="0.22"/>
+          <rect x="48" y="38" width="24" height="38" rx="6" fill="#0d1820" stroke="${accent}" stroke-width="2.5"/>
+          <rect x="53" y="44" width="14" height="26" rx="4" fill="${accent}"/>
+          <circle cx="60" cy="57" r="6" fill="#fffbeb"/>
+          <path d="M52 38 Q60 28 68 38" fill="none" stroke="${accent}" stroke-width="2.5"/>
+          <circle cx="26" cy="34" r="2.2" fill="${accent}" opacity="0.85"/>
+          <circle cx="92" cy="44" r="1.8" fill="${accent2}" opacity="0.85"/>`;
+      } else if (theme === "fireflies") {
+        artSvg = `
+          <path d="M0 84 L22 50 L44 84 Z M76 86 L98 46 L120 86 Z" fill="#040d12" opacity="0.85"/>
+          <rect x="0" y="84" width="120" height="36" fill="#06141a" opacity="0.9"/>
+          <circle cx="38" cy="40" r="8" fill="${accent}" opacity="0.22"/><circle cx="38" cy="40" r="2.8" fill="#fffbe6"/>
+          <circle cx="64" cy="56" r="10" fill="${accent}" opacity="0.25"/><circle cx="64" cy="56" r="3.2" fill="#fffbe6"/>
+          <circle cx="82" cy="32" r="7" fill="${accent2}" opacity="0.24"/><circle cx="82" cy="32" r="2.4" fill="#e6fff7"/>
+          <circle cx="50" cy="72" r="6" fill="${accent}" opacity="0.22"/><circle cx="50" cy="72" r="2.2" fill="#fffbe6"/>`;
+      } else if (theme === "mist") {
+        artSvg = `
+          <circle cx="34" cy="34" r="16" fill="${accent2}" opacity="0.2"/>
+          <circle cx="34" cy="34" r="8" fill="#e6fff8"/>
+          <rect x="0" y="64" width="120" height="10" rx="5" fill="${accent2}" opacity="0.16"/>
+          <rect x="14" y="78" width="106" height="8" rx="4" fill="${accent}" opacity="0.18"/>
+          <rect x="0" y="92" width="120" height="28" fill="#050e14" opacity="0.85"/>
+          <circle cx="86" cy="48" r="2.2" fill="${accent}"/><circle cx="72" cy="30" r="1.5" fill="#fff"/>`;
+      } else if (theme === "aurora") {
+        artSvg = `
+          <path d="M-8 56 Q28 18 62 42 T128 24 L128 60 Q90 78 58 58 T-8 78 Z" fill="${accent}" opacity="0.34"/>
+          <path d="M-8 44 Q32 62 66 28 T128 46 L128 68 Q88 52 56 72 T-8 62 Z" fill="${accent2}" opacity="0.28"/>
+          <path d="M0 90 L32 62 L58 84 L88 58 L120 90 L120 120 L0 120 Z" fill="#070d1f"/>
+          <circle cx="24" cy="22" r="1.5" fill="#fff"/><circle cx="96" cy="18" r="1.6" fill="#fff"/>`;
+      } else if (theme === "crystal") {
+        artSvg = `
+          <circle cx="60" cy="58" r="34" fill="${accent}" opacity="0.18"/>
+          <path d="M60 22 L68 50 L96 58 L68 66 L60 94 L52 66 L24 58 L52 50 Z" fill="${accent}" opacity="0.9"/>
+          <path d="M60 34 L64 54 L84 58 L64 62 L60 82 L56 62 L36 58 L56 54 Z" fill="#ffffff"/>
+          <circle cx="24" cy="26" r="1.6" fill="${accent2}"/><circle cx="96" cy="30" r="1.6" fill="#fff"/>`;
+      } else {
+        artSvg = `
+          <path d="M-8 38 Q36 14 72 34 T128 20 L128 52 Q82 64 50 48 T-8 58 Z" fill="${accent2}" opacity="0.32"/>
+          <path d="M0 94 L38 52 L70 86 L96 60 L120 94 L120 120 L0 120 Z" fill="#090e22"/>
+          <path d="M38 52 L48 64 L38 61 L29 65 Z" fill="${accent}" opacity="0.75"/>
+          <circle cx="20" cy="24" r="1.4" fill="#fff"/><circle cx="82" cy="18" r="1.6" fill="${accent}"/>`;
+      }
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="120" height="120" fill="url(#bg)"/>
+        ${artSvg}
+        <rect x="0" y="108" width="120" height="12" fill="rgba(0,0,0,0.28)"/>
+        <g opacity="0.55">
+          <rect x="14" y="111" width="6" height="9" rx="1" fill="#fff"/>
+          <rect x="23" y="111" width="6" height="9" rx="1" fill="#fff"/>
+          <rect x="32" y="111" width="6" height="9" rx="1" fill="#fff"/>
+          <rect x="44" y="111" width="6" height="9" rx="1" fill="#fff"/>
+          <rect x="53" y="111" width="6" height="9" rx="1" fill="#fff"/>
+          <rect x="62" y="111" width="6" height="9" rx="1" fill="#fff"/>
+          <rect x="71" y="111" width="6" height="9" rx="1" fill="#fff"/>
+          <rect x="83" y="111" width="6" height="9" rx="1" fill="#fff"/>
+          <rect x="92" y="111" width="6" height="9" rx="1" fill="#fff"/>
+          <rect x="101" y="111" width="6" height="9" rx="1" fill="#fff"/>
+        </g>
+      </svg>`;
+      const dataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      coverCache.set(tr.url, dataUrl);
+      return dataUrl;
+    }
 
     /* =========================================================================
        MOTOR DE PIXEL-ART SEPARADO DE ALTA DEFINICIÓN CON BLOOM CINEMATOGRÁFICO
@@ -893,14 +1014,11 @@
     }
 
     /* =========================================================================
-       MOTOR DE MÚSICA REAL: MP3 PROPIO O YOUTUBE COMPLETO DESDE 0:00
-       Sin cortes de 30s (respaldo solo si YouTube da error real de bloqueo).
-       Carátulas oficiales 600x600 vía iTunes API.
+       REPRODUCTOR NATIVO MP3 — INSTANTÁNEO, CERO ANUNCIOS, PANTALLA BLOQUEADA
        ========================================================================= */
     const playerWrap = document.getElementById("playerWrap");
     const queueDrawer = document.getElementById("queueDrawer");
     const coverImg = document.getElementById("coverImg");
-    const coverFallback = document.getElementById("coverFallback");
     const trackTitleEl = document.getElementById("trackTitle");
     const trackArtistEl = document.getElementById("trackArtist");
     const statusTagEl = document.getElementById("statusTag");
@@ -915,22 +1033,15 @@
     const scrubFill = document.getElementById("scrubFill");
     const timeCurEl = document.getElementById("timeCur");
     const timeTotEl = document.getElementById("timeTot");
-    const audioEl = document.getElementById("audioFallback");
+    const audioEl = document.getElementById("audioPlayer");
 
     let trackIdx = 0;
     let isPlaying = false;
-    let activeEngine = "none"; // "local" | "youtube" | "apple" | "none"
-    let ytPlayer = null;
-    let ytReady = false;
-    let ytApiFailed = false;
-    let pendingPlay = false;
-
-    const appleCache = new Map();
-    const ytBlockedSet = new Set();
+    let loadedUrl = "";
+    let retryCount = 0;
 
     function getCurrentList() { return SCENE_PLAYLISTS[currentScene]; }
     function getCurrentTrack() { return getCurrentList()[trackIdx]; }
-    function getYtThumb(ytId) { return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`; }
 
     function formatTime(sec) {
       if (!isFinite(sec) || sec < 0) return "0:00";
@@ -950,7 +1061,7 @@
           const o = chimeCtx.createOscillator(), g = chimeCtx.createGain();
           o.type = "sine"; o.frequency.value = f;
           g.gain.setValueAtTime(0.0001, now + i * 0.055);
-          g.gain.exponentialRampToValueAtTime(0.032, now + i * 0.055 + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.028, now + i * 0.055 + 0.025);
           g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.72);
           o.connect(g); g.connect(chimeCtx.destination);
           o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.75);
@@ -958,164 +1069,35 @@
       } catch (_) {}
     }
 
-    async function fetchAppleTrackMeta(tr) {
-      if (appleCache.has(tr.youtubeId)) return appleCache.get(tr.youtubeId);
+    function updateMediaSession(tr) {
+      if (!("mediaSession" in navigator)) return;
       try {
-        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(tr.query)}&entity=song&country=ES&limit=3`);
-        if (!res.ok) return null;
-        const data = await res.json();
-        const hit = data.results && data.results.find(r => r.previewUrl);
-        if (!hit) return null;
-        const meta = {
-          artwork: (hit.artworkUrl100 || "").replace("100x100bb", "600x600bb"),
-          previewUrl: hit.previewUrl
-        };
-        appleCache.set(tr.youtubeId, meta);
-        updatePlayerUI();
-        return meta;
-      } catch (_) {
-        return null;
-      }
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: tr.title,
+          artist: tr.artist,
+          album: "Paisajes Nocturnos"
+        });
+        navigator.mediaSession.setActionHandler("play", () => { if (!isPlaying) togglePlay(); });
+        navigator.mediaSession.setActionHandler("pause", () => { if (isPlaying) togglePlay(); });
+        navigator.mediaSession.setActionHandler("previoustrack", prevTrack);
+        navigator.mediaSession.setActionHandler("nexttrack", nextTrack);
+      } catch (_) {}
     }
-
-    SCENE_PLAYLISTS.flat().forEach(tr => fetchAppleTrackMeta(tr));
-
-    const ytScript = document.createElement("script");
-    ytScript.src = "https://www.youtube.com/iframe_api";
-    ytScript.onerror = () => {
-      ytApiFailed = true;
-      if (pendingPlay) {
-        pendingPlay = false;
-        playAppleStudioTrack(getCurrentTrack());
-      }
-    };
-    document.head.appendChild(ytScript);
-
-    window.onYouTubeIframeAPIReady = () => {
-      ytPlayer = new YT.Player("yt-player", {
-        height: "158",
-        width: "280",
-        videoId: getCurrentTrack().youtubeId,
-        host: "https://www.youtube.com",
-        playerVars: {
-          autoplay: 0,
-          controls: 0,
-          playsinline: 1,
-          rel: 0,
-          modestbranding: 1,
-          enablejsapi: 1,
-          origin: window.location.origin !== "null" ? window.location.origin : undefined
-        },
-        events: {
-          onReady: (e) => {
-            ytReady = true;
-            try {
-              const ifr = e.target.getIframe();
-              if (ifr) {
-                ifr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-                ifr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
-              }
-            } catch (_) {}
-            if (pendingPlay) {
-              pendingPlay = false;
-              playCurrentTrack();
-            }
-          },
-          onStateChange: e => {
-            if (activeEngine !== "youtube") return;
-            if (e.data === 1) {
-              isPlaying = true;
-              audioEl.pause();
-              statusTagEl.textContent = "";
-              updatePlayerUI();
-            } else if (e.data === 3) {
-              statusTagEl.textContent = "Cargando…";
-            } else if (e.data === 2) {
-              isPlaying = false;
-              statusTagEl.textContent = "";
-              updatePlayerUI();
-            } else if (e.data === 0) {
-              nextTrack();
-            }
-          },
-          onError: () => {
-            ytBlockedSet.add(getCurrentTrack().youtubeId);
-            if (isPlaying || pendingPlay) {
-              pendingPlay = false;
-              playAppleStudioTrack(getCurrentTrack());
-            }
-          }
-        }
-      });
-    };
-
-    async function playLocalAudio(tr) {
-      if (ytReady && ytPlayer && ytPlayer.pauseVideo) {
-        try { ytPlayer.pauseVideo(); } catch (_) {}
-      }
-      activeEngine = "local";
-      audioEl.src = tr.audioFile;
-      audioEl.currentTime = 0;
-      try {
-        await audioEl.play();
-        isPlaying = true;
-        statusTagEl.textContent = "";
-      } catch (_) {
-        isPlaying = false;
-        statusTagEl.textContent = "Pulsa ▶";
-      }
-      updatePlayerUI();
-    }
-
-    async function playAppleStudioTrack(tr) {
-      if (ytReady && ytPlayer && ytPlayer.pauseVideo) {
-        try { ytPlayer.pauseVideo(); } catch (_) {}
-      }
-      statusTagEl.textContent = "Cargando…";
-      const meta = await fetchAppleTrackMeta(tr);
-      if (getCurrentTrack().youtubeId !== tr.youtubeId) return;
-      if (meta && meta.previewUrl) {
-        activeEngine = "apple";
-        audioEl.src = meta.previewUrl;
-        audioEl.currentTime = 0;
-        try {
-          await audioEl.play();
-          isPlaying = true;
-          statusTagEl.textContent = "Preview";
-        } catch (_) {
-          isPlaying = false;
-          statusTagEl.textContent = "Pulsa ▶";
-        }
-      } else {
-        isPlaying = false;
-        statusTagEl.textContent = "No disponible";
-      }
-      updatePlayerUI();
-    }
-
-    audioEl.addEventListener("ended", () => {
-      if (activeEngine === "apple" || activeEngine === "local") nextTrack();
-    });
 
     function renderQueue() {
       const list = getCurrentList();
-      queueDrawer.innerHTML = list.map((tr, i) => {
-        const apple = appleCache.get(tr.youtubeId);
-        const src = apple && apple.artwork ? apple.artwork : getYtThumb(tr.youtubeId);
-        const cls = apple && apple.artwork ? "" : "yt-crop";
-        return `
-          <div class="queue-item ${i === trackIdx ? "active" : ""}" data-idx="${i}">
-            <div class="q-thumb" style="background:linear-gradient(135deg,${tr.grad[0]},${tr.grad[1]})">
-              <img src="${src}" class="${cls}" alt="" onerror="this.style.display='none'" />
-            </div>
-            <div class="q-meta">
-              <div class="q-title">${tr.title}</div>
-              <div class="q-artist">${tr.artist}</div>
-            </div>
-            <span class="q-dur">${tr.dur}</span>
+      queueDrawer.innerHTML = list.map((tr, i) => `
+        <div class="queue-item ${i === trackIdx ? "active" : ""}" data-idx="${i}">
+          <div class="q-thumb">
+            <img src="${makeCoverDataUrl(tr)}" alt="" />
           </div>
-        `;
-      }).join("");
+          <div class="q-meta">
+            <div class="q-title">${tr.title}</div>
+            <div class="q-artist">${tr.artist}</div>
+          </div>
+          <span class="q-dur">${tr.dur}</span>
+        </div>
+      `).join("");
 
       queueDrawer.querySelectorAll(".queue-item").forEach(el => {
         el.addEventListener("click", () => {
@@ -1128,26 +1110,18 @@
     function updatePlayerUI() {
       const sc = SCENES[currentScene];
       const tr = getCurrentTrack();
-      const apple = appleCache.get(tr.youtubeId);
 
       playerWrap.style.setProperty("--accent", sc.accent);
       playerWrap.style.setProperty("--accent-glow", sc.glow);
 
       trackTitleEl.textContent = tr.title;
       trackArtistEl.textContent = tr.artist;
-      if (activeEngine !== "apple") timeTotEl.textContent = tr.dur;
-
-      coverFallback.style.background = `linear-gradient(135deg, ${tr.grad[0]}, ${tr.grad[1]})`;
-      coverFallback.textContent = tr.title.slice(0, 1).toUpperCase();
-      const artSrc = apple && apple.artwork ? apple.artwork : getYtThumb(tr.youtubeId);
-      coverImg.classList.toggle("yt-crop", !(apple && apple.artwork));
-      if (coverImg.dataset.src !== artSrc) {
-        coverImg.dataset.src = artSrc;
-        coverImg.style.opacity = "0";
-        coverImg.onload = () => { coverImg.style.opacity = "1"; };
-        coverImg.onerror = () => { coverImg.style.opacity = "0"; };
-        coverImg.src = artSrc;
+      if (!isFinite(audioEl.duration) || loadedUrl !== tr.url) {
+        timeTotEl.textContent = tr.dur;
       }
+
+      const artUrl = makeCoverDataUrl(tr);
+      if (coverImg.src !== artUrl) coverImg.src = artUrl;
 
       iconPlay.style.display = isPlaying ? "none" : "block";
       iconPause.style.display = isPlaying ? "block" : "none";
@@ -1158,63 +1132,46 @@
 
     function playCurrentTrack() {
       const tr = getCurrentTrack();
-      audioEl.pause();
-      scrubFill.style.width = "0%";
-      timeCurEl.textContent = "0:00";
+      if (loadedUrl !== tr.url) {
+        loadedUrl = tr.url;
+        audioEl.src = tr.url;
+        audioEl.currentTime = 0;
+        scrubFill.style.width = "0%";
+        timeCurEl.textContent = "0:00";
+      }
       isPlaying = true;
       statusTagEl.textContent = "Cargando…";
       updatePlayerUI();
+      updateMediaSession(tr);
 
-      if (tr.audioFile && tr.audioFile.trim().length > 0) {
-        playLocalAudio(tr);
-        return;
-      }
-
-      if (ytBlockedSet.has(tr.youtubeId) || ytApiFailed) {
-        playAppleStudioTrack(tr);
-        return;
-      }
-
-      if (ytReady && ytPlayer && ytPlayer.loadVideoById) {
-        activeEngine = "youtube";
-        try {
-          ytPlayer.unMute();
-          ytPlayer.setVolume(100);
-          ytPlayer.loadVideoById({ videoId: tr.youtubeId, startSeconds: 0 });
-          ytPlayer.playVideo();
-        } catch (_) {
-          playAppleStudioTrack(tr);
-        }
-      } else {
-        activeEngine = "youtube";
-        pendingPlay = true;
+      const p = audioEl.play();
+      if (p && p.then) {
+        p.then(() => {
+          isPlaying = true;
+          statusTagEl.textContent = "";
+          updatePlayerUI();
+        }).catch(() => {
+          isPlaying = false;
+          statusTagEl.textContent = "Pulsa ▶";
+          updatePlayerUI();
+        });
       }
     }
 
     function togglePlay() {
       if (isPlaying) {
         isPlaying = false;
-        pendingPlay = false;
         statusTagEl.textContent = "";
         audioEl.pause();
-        if (ytReady && ytPlayer && ytPlayer.pauseVideo) {
-          try { ytPlayer.pauseVideo(); } catch (_) {}
-        }
         updatePlayerUI();
       } else {
-        if ((activeEngine === "apple" || activeEngine === "local") && audioEl.src) {
+        retryCount = 0;
+        const tr = getCurrentTrack();
+        if (loadedUrl === tr.url && audioEl.src) {
           isPlaying = true;
-          audioEl.play().catch(() => playCurrentTrack());
+          statusTagEl.textContent = "";
           updatePlayerUI();
-        } else if (activeEngine === "youtube" && ytReady && ytPlayer && !ytBlockedSet.has(getCurrentTrack().youtubeId)) {
-          const curId = ytPlayer.getVideoData ? ytPlayer.getVideoData().video_id : "";
-          if (curId === getCurrentTrack().youtubeId) {
-            isPlaying = true;
-            try { ytPlayer.unMute(); ytPlayer.playVideo(); } catch (_) {}
-            updatePlayerUI();
-            return;
-          }
-          playCurrentTrack();
+          audioEl.play().catch(() => playCurrentTrack());
         } else {
           playCurrentTrack();
         }
@@ -1225,7 +1182,8 @@
       trackIdx = (trackIdx + 1) % getCurrentList().length;
       if (isPlaying) playCurrentTrack();
       else {
-        activeEngine = "none";
+        loadedUrl = "";
+        audioEl.pause();
         scrubFill.style.width = "0%";
         timeCurEl.textContent = "0:00";
         statusTagEl.textContent = "";
@@ -1234,16 +1192,63 @@
     }
 
     function prevTrack() {
+      if (isPlaying && audioEl.currentTime > 4) {
+        audioEl.currentTime = 0;
+        return;
+      }
       trackIdx = (trackIdx - 1 + getCurrentList().length) % getCurrentList().length;
       if (isPlaying) playCurrentTrack();
       else {
-        activeEngine = "none";
+        loadedUrl = "";
+        audioEl.pause();
         scrubFill.style.width = "0%";
         timeCurEl.textContent = "0:00";
         statusTagEl.textContent = "";
         updatePlayerUI();
       }
     }
+
+    audioEl.addEventListener("playing", () => {
+      isPlaying = true;
+      retryCount = 0;
+      statusTagEl.textContent = "";
+      updatePlayerUI();
+    });
+    audioEl.addEventListener("waiting", () => {
+      if (isPlaying) statusTagEl.textContent = "Cargando…";
+    });
+    audioEl.addEventListener("pause", () => {
+      if (audioEl.ended) return;
+      isPlaying = false;
+      statusTagEl.textContent = "";
+      updatePlayerUI();
+    });
+    audioEl.addEventListener("ended", () => {
+      nextTrack();
+    });
+    audioEl.addEventListener("error", () => {
+      if (isPlaying && retryCount < 1) {
+        retryCount++;
+        statusTagEl.textContent = "Reintentando…";
+        setTimeout(() => {
+          if (isPlaying) {
+            loadedUrl = "";
+            playCurrentTrack();
+          }
+        }, 1200);
+      } else {
+        isPlaying = false;
+        statusTagEl.textContent = "Error de red";
+        updatePlayerUI();
+      }
+    });
+    audioEl.addEventListener("timeupdate", () => {
+      if (audioEl.duration > 0) {
+        scrubFill.style.width = `${clamp((audioEl.currentTime / audioEl.duration) * 100, 0, 100)}%`;
+        timeCurEl.textContent = formatTime(audioEl.currentTime);
+        timeTotEl.textContent = formatTime(audioEl.duration);
+      }
+    });
 
     btnPlay.addEventListener("click", togglePlay);
     btnNext.addEventListener("click", nextTrack);
@@ -1254,37 +1259,13 @@
     });
 
     scrubBar.addEventListener("click", e => {
+      if (!audioEl.duration || !isFinite(audioEl.duration)) return;
       const rect = scrubBar.getBoundingClientRect();
       const ratio = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-      if (activeEngine === "youtube" && ytReady && ytPlayer && ytPlayer.getDuration) {
-        const dur = ytPlayer.getDuration();
-        if (dur > 0) {
-          ytPlayer.seekTo(dur * ratio, true);
-          scrubFill.style.width = `${ratio * 100}%`;
-          timeCurEl.textContent = formatTime(dur * ratio);
-        }
-      } else if ((activeEngine === "apple" || activeEngine === "local") && audioEl.duration > 0) {
-        audioEl.currentTime = audioEl.duration * ratio;
-        scrubFill.style.width = `${ratio * 100}%`;
-        timeCurEl.textContent = formatTime(audioEl.currentTime);
-      }
+      audioEl.currentTime = audioEl.duration * ratio;
+      scrubFill.style.width = `${ratio * 100}%`;
+      timeCurEl.textContent = formatTime(audioEl.currentTime);
     });
-
-    setInterval(() => {
-      if (!isPlaying) return;
-      if (activeEngine === "youtube" && ytReady && ytPlayer && ytPlayer.getDuration) {
-        const dur = ytPlayer.getDuration(), cur = ytPlayer.getCurrentTime();
-        if (dur > 0) {
-          scrubFill.style.width = `${clamp((cur / dur) * 100, 0, 100)}%`;
-          timeCurEl.textContent = formatTime(cur);
-          timeTotEl.textContent = formatTime(dur);
-        }
-      } else if ((activeEngine === "apple" || activeEngine === "local") && audioEl.duration > 0) {
-        scrubFill.style.width = `${clamp((audioEl.currentTime / audioEl.duration) * 100, 0, 100)}%`;
-        timeCurEl.textContent = formatTime(audioEl.currentTime);
-        timeTotEl.textContent = formatTime(audioEl.duration);
-      }
-    }, 250);
 
     /* =========================================================================
        INTERACCIÓN CON LA CONCHA, EL FAROL Y LA ESTRELLA
@@ -1318,7 +1299,8 @@
         if (isPlaying) {
           playCurrentTrack();
         } else {
-          activeEngine = "none";
+          loadedUrl = "";
+          audioEl.pause();
           scrubFill.style.width = "0%";
           timeCurEl.textContent = "0:00";
           statusTagEl.textContent = "";
