@@ -431,28 +431,29 @@
   <script>
     /* =========================================================================
        PLAYLIST POR PAISAJE — 3 CANCIONES REALES POR ARTISTA
-       Audio principal: YouTube canción completa.
-       Respaldo automático si un sello bloquea el embed: audio oficial de estudio
-       vía Apple Music / iTunes (+ carátulas oficiales cuadradas en HD 600x600).
+       - Si añades un archivo propio en `audioFile` (ej: "audio/cero.mp3"),
+         suena directamente sin anuncios y al instante.
+       - Si `audioFile` está vacío, reproduce la canción completa desde 0:00 vía YouTube.
+       - Carátulas oficiales cuadradas en HD (600x600) vía iTunes API.
        ========================================================================= */
     const SCENE_PLAYLISTS = [
       // Paisaje 0: Playa de Noche -> Dani Martín
       [
-        { title: "Cero",               artist: "Dani Martín",             query: "Dani Martin Cero",                 youtubeId: "HUGuH7NPb4g", dur: "4:18", grad: ["#1c2d5a", "#6e3b6e"] },
-        { title: "Qué Bonita la Vida", artist: "Dani Martín",             query: "Dani Martin Que Bonita la Vida",   youtubeId: "XBuYmneAQ28", dur: "3:44", grad: ["#18345e", "#3c6e8f"] },
-        { title: "Emocional",          artist: "Dani Martín",             query: "Dani Martin Emocional",            youtubeId: "U0-iZ-MXM34", dur: "4:02", grad: ["#291c4a", "#783b5c"] }
+        { title: "Cero",               artist: "Dani Martín",             query: "Dani Martin Cero",                 youtubeId: "HUGuH7NPb4g", audioFile: "", dur: "4:18", grad: ["#1c2d5a", "#6e3b6e"] },
+        { title: "Qué Bonita la Vida", artist: "Dani Martín",             query: "Dani Martin Que Bonita la Vida",   youtubeId: "XBuYmneAQ28", audioFile: "", dur: "3:44", grad: ["#18345e", "#3c6e8f"] },
+        { title: "Emocional",          artist: "Dani Martín",             query: "Dani Martin Emocional",            youtubeId: "U0-iZ-MXM34", audioFile: "", dur: "4:02", grad: ["#291c4a", "#783b5c"] }
       ],
       // Paisaje 1: Bosque de Luciérnagas -> Quevedo
       [
-        { title: "Columbia",           artist: "Quevedo",                 query: "Quevedo Columbia",                 youtubeId: "QlZNGcVfeF0", dur: "3:06", grad: ["#102c2b", "#b87424"] },
-        { title: "Vista al Mar",       artist: "Quevedo",                 query: "Quevedo Vista al Mar",             youtubeId: "1Rgc58HftaE", dur: "3:01", grad: ["#0f2438", "#2d6a6a"] },
-        { title: "Playa del Inglés",   artist: "Quevedo, Myke Towers",    query: "Quevedo Playa del Ingles",         youtubeId: "yYVCf-y2YmE", dur: "3:57", grad: ["#221d38", "#c46b38"] }
+        { title: "Columbia",           artist: "Quevedo",                 query: "Quevedo Columbia",                 youtubeId: "QlZNGcVfeF0", audioFile: "", dur: "3:06", grad: ["#102c2b", "#b87424"] },
+        { title: "Vista al Mar",       artist: "Quevedo",                 query: "Quevedo Vista al Mar",             youtubeId: "1Rgc58HftaE", audioFile: "", dur: "3:01", grad: ["#0f2438", "#2d6a6a"] },
+        { title: "Playa del Inglés",   artist: "Quevedo, Myke Towers",    query: "Quevedo Playa del Ingles",         youtubeId: "yYVCf-y2YmE", audioFile: "", dur: "3:57", grad: ["#221d38", "#c46b38"] }
       ],
       // Paisaje 2: Lago de Auroras -> Aitana
       [
-        { title: "Akureyri",           artist: "Aitana, Sebastián Yatra", query: "Aitana Akureyri",                  youtubeId: "2FOYmlLW1bw", dur: "3:36", grad: ["#0e2a47", "#38b2ac"] },
-        { title: "Vas a Quedarte",     artist: "Aitana",                  query: "Aitana Vas a Quedarte",            youtubeId: "e8vI0pYLcYU", dur: "3:46", grad: ["#26194d", "#884ea0"] },
-        { title: "Formentera",         artist: "Aitana, Nicki Nicole",    query: "Aitana Formentera",                youtubeId: "9YqlmvpWLUg", dur: "3:27", grad: ["#17294d", "#c9569c"] }
+        { title: "Akureyri",           artist: "Aitana, Sebastián Yatra", query: "Aitana Akureyri",                  youtubeId: "2FOYmlLW1bw", audioFile: "", dur: "3:36", grad: ["#0e2a47", "#38b2ac"] },
+        { title: "Vas a Quedarte",     artist: "Aitana",                  query: "Aitana Vas a Quedarte",            youtubeId: "e8vI0pYLcYU", audioFile: "", dur: "3:46", grad: ["#26194d", "#884ea0"] },
+        { title: "Formentera",         artist: "Aitana, Nicki Nicole",    query: "Aitana Formentera",                youtubeId: "9YqlmvpWLUg", audioFile: "", dur: "3:27", grad: ["#17294d", "#c9569c"] }
       ]
     ];
 
@@ -892,8 +893,9 @@
     }
 
     /* =========================================================================
-       MOTOR DE MÚSICA REAL: YOUTUBE (CANCIÓN COMPLETA) + APPLE MUSIC STUDIO FALLBACK
-       Sin música sintética falsa. Carátulas oficiales 600x600 vía iTunes API.
+       MOTOR DE MÚSICA REAL: MP3 PROPIO O YOUTUBE COMPLETO DESDE 0:00
+       Sin cortes de 30s (respaldo solo si YouTube da error real de bloqueo).
+       Carátulas oficiales 600x600 vía iTunes API.
        ========================================================================= */
     const playerWrap = document.getElementById("playerWrap");
     const queueDrawer = document.getElementById("queueDrawer");
@@ -917,13 +919,12 @@
 
     let trackIdx = 0;
     let isPlaying = false;
-    let activeEngine = "none"; // "youtube" | "apple" | "none"
+    let activeEngine = "none"; // "local" | "youtube" | "apple" | "none"
     let ytPlayer = null;
     let ytReady = false;
+    let ytApiFailed = false;
     let pendingPlay = false;
-    let ytWatchdog = null;
 
-    // Cache de metadatos oficiales de Apple Music (carátula 600x600 + previewUrl real)
     const appleCache = new Map();
     const ytBlockedSet = new Set();
 
@@ -938,7 +939,6 @@
       return `${m}:${String(s).padStart(2, "0")}`;
     }
 
-    // Sonido suave de campanilla solo al tocar la concha / farol / estrella
     let chimeCtx = null;
     function playChimeSound() {
       try {
@@ -958,7 +958,6 @@
       } catch (_) {}
     }
 
-    // Cargar carátula cuadrada HD y audio real de respaldo desde Apple Music / iTunes API
     async function fetchAppleTrackMeta(tr) {
       if (appleCache.has(tr.youtubeId)) return appleCache.get(tr.youtubeId);
       try {
@@ -979,12 +978,17 @@
       }
     }
 
-    // Precargar carátulas HD y audios de estudio en segundo plano
     SCENE_PLAYLISTS.flat().forEach(tr => fetchAppleTrackMeta(tr));
 
-    // Cargar YouTube IFrame API
     const ytScript = document.createElement("script");
     ytScript.src = "https://www.youtube.com/iframe_api";
+    ytScript.onerror = () => {
+      ytApiFailed = true;
+      if (pendingPlay) {
+        pendingPlay = false;
+        playAppleStudioTrack(getCurrentTrack());
+      }
+    };
     document.head.appendChild(ytScript);
 
     window.onYouTubeIframeAPIReady = () => {
@@ -1018,24 +1022,26 @@
             }
           },
           onStateChange: e => {
-            if (e.data === 1) { // PLAYING en YouTube
-              clearWatchdog();
-              activeEngine = "youtube";
+            if (activeEngine !== "youtube") return;
+            if (e.data === 1) {
               isPlaying = true;
               audioEl.pause();
               statusTagEl.textContent = "";
               updatePlayerUI();
-            } else if (e.data === 2 && activeEngine === "youtube") {
+            } else if (e.data === 3) {
+              statusTagEl.textContent = "Cargando…";
+            } else if (e.data === 2) {
               isPlaying = false;
+              statusTagEl.textContent = "";
               updatePlayerUI();
-            } else if (e.data === 0 && activeEngine === "youtube") {
+            } else if (e.data === 0) {
               nextTrack();
             }
           },
           onError: () => {
-            clearWatchdog();
             ytBlockedSet.add(getCurrentTrack().youtubeId);
             if (isPlaying || pendingPlay) {
+              pendingPlay = false;
               playAppleStudioTrack(getCurrentTrack());
             }
           }
@@ -1043,12 +1049,25 @@
       });
     };
 
-    function clearWatchdog() {
-      if (ytWatchdog) { clearTimeout(ytWatchdog); ytWatchdog = null; }
+    async function playLocalAudio(tr) {
+      if (ytReady && ytPlayer && ytPlayer.pauseVideo) {
+        try { ytPlayer.pauseVideo(); } catch (_) {}
+      }
+      activeEngine = "local";
+      audioEl.src = tr.audioFile;
+      audioEl.currentTime = 0;
+      try {
+        await audioEl.play();
+        isPlaying = true;
+        statusTagEl.textContent = "";
+      } catch (_) {
+        isPlaying = false;
+        statusTagEl.textContent = "Pulsa ▶";
+      }
+      updatePlayerUI();
     }
 
     async function playAppleStudioTrack(tr) {
-      clearWatchdog();
       if (ytReady && ytPlayer && ytPlayer.pauseVideo) {
         try { ytPlayer.pauseVideo(); } catch (_) {}
       }
@@ -1062,20 +1081,20 @@
         try {
           await audioEl.play();
           isPlaying = true;
-          statusTagEl.textContent = "";
+          statusTagEl.textContent = "Preview";
         } catch (_) {
           isPlaying = false;
           statusTagEl.textContent = "Pulsa ▶";
         }
       } else {
         isPlaying = false;
-        statusTagEl.textContent = "Sin audio";
+        statusTagEl.textContent = "No disponible";
       }
       updatePlayerUI();
     }
 
     audioEl.addEventListener("ended", () => {
-      if (activeEngine === "apple") nextTrack();
+      if (activeEngine === "apple" || activeEngine === "local") nextTrack();
     });
 
     function renderQueue() {
@@ -1139,7 +1158,6 @@
 
     function playCurrentTrack() {
       const tr = getCurrentTrack();
-      clearWatchdog();
       audioEl.pause();
       scrubFill.style.width = "0%";
       timeCurEl.textContent = "0:00";
@@ -1147,7 +1165,12 @@
       statusTagEl.textContent = "Cargando…";
       updatePlayerUI();
 
-      if (ytBlockedSet.has(tr.youtubeId)) {
+      if (tr.audioFile && tr.audioFile.trim().length > 0) {
+        playLocalAudio(tr);
+        return;
+      }
+
+      if (ytBlockedSet.has(tr.youtubeId) || ytApiFailed) {
         playAppleStudioTrack(tr);
         return;
       }
@@ -1157,28 +1180,19 @@
         try {
           ytPlayer.unMute();
           ytPlayer.setVolume(100);
-          ytPlayer.loadVideoById(tr.youtubeId);
+          ytPlayer.loadVideoById({ videoId: tr.youtubeId, startSeconds: 0 });
           ytPlayer.playVideo();
         } catch (_) {
           playAppleStudioTrack(tr);
-          return;
         }
-        ytWatchdog = setTimeout(() => {
-          const st = ytPlayer && ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
-          if (st !== 1 && isPlaying) {
-            ytBlockedSet.add(tr.youtubeId);
-            playAppleStudioTrack(tr);
-          }
-        }, 4000);
       } else {
+        activeEngine = "youtube";
         pendingPlay = true;
-        playAppleStudioTrack(tr);
       }
     }
 
     function togglePlay() {
       if (isPlaying) {
-        clearWatchdog();
         isPlaying = false;
         pendingPlay = false;
         statusTagEl.textContent = "";
@@ -1188,7 +1202,7 @@
         }
         updatePlayerUI();
       } else {
-        if (activeEngine === "apple" && audioEl.src) {
+        if ((activeEngine === "apple" || activeEngine === "local") && audioEl.src) {
           isPlaying = true;
           audioEl.play().catch(() => playCurrentTrack());
           updatePlayerUI();
@@ -1249,7 +1263,7 @@
           scrubFill.style.width = `${ratio * 100}%`;
           timeCurEl.textContent = formatTime(dur * ratio);
         }
-      } else if (activeEngine === "apple" && audioEl.duration > 0) {
+      } else if ((activeEngine === "apple" || activeEngine === "local") && audioEl.duration > 0) {
         audioEl.currentTime = audioEl.duration * ratio;
         scrubFill.style.width = `${ratio * 100}%`;
         timeCurEl.textContent = formatTime(audioEl.currentTime);
@@ -1265,7 +1279,7 @@
           timeCurEl.textContent = formatTime(cur);
           timeTotEl.textContent = formatTime(dur);
         }
-      } else if (activeEngine === "apple" && audioEl.duration > 0) {
+      } else if ((activeEngine === "apple" || activeEngine === "local") && audioEl.duration > 0) {
         scrubFill.style.width = `${clamp((audioEl.currentTime / audioEl.duration) * 100, 0, 100)}%`;
         timeCurEl.textContent = formatTime(audioEl.currentTime);
         timeTotEl.textContent = formatTime(audioEl.duration);
