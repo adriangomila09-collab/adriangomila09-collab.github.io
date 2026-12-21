@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Paisajes Nocturnos</title>
   <style>
     * {
@@ -22,16 +23,31 @@
       user-select: none;
     }
 
+    /* Reproductor YouTube DENTRO del viewport (detrás del canvas opaco) para que Chrome/Safari nunca lo bloqueen */
+    #yt-holder {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      width: 280px;
+      height: 158px;
+      z-index: 1;
+      opacity: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
     #stage {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       display: block;
+      z-index: 2;
     }
 
     /* =====================================================================
-       REPRODUCTOR VISUAL ESTILO SPOTIFY (CON CARÁTULA Y COLA DESPLEGABLE)
+       REPRODUCTOR VISUAL ESTILO SPOTIFY (CON CARÁTULA HD Y COLA DESPLEGABLE)
        ===================================================================== */
     .player-wrap {
       position: fixed;
@@ -44,19 +60,18 @@
       flex-direction: column;
       align-items: stretch;
       gap: 8px;
-      --accent: #a5d8ff;
-      --accent-glow: rgba(165, 216, 255, 0.28);
+      --accent: #f8b4d9;
+      --accent-glow: rgba(248, 180, 217, 0.22);
     }
 
-    /* Cola desplegable de las 3 canciones del paisaje actual */
     .queue-drawer {
-      background: rgba(11, 13, 22, 0.86);
-      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(11, 13, 22, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border-radius: 16px;
       padding: 8px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.68);
       display: none;
       flex-direction: column;
       gap: 4px;
@@ -79,11 +94,11 @@
       transition: background 0.16s ease;
     }
     .queue-item:hover { background: rgba(255, 255, 255, 0.08); }
-    .queue-item.active { background: rgba(255, 255, 255, 0.11); }
+    .queue-item.active { background: rgba(255, 255, 255, 0.12); }
 
     .q-thumb {
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
       border-radius: 7px;
       overflow: hidden;
       flex-shrink: 0;
@@ -94,9 +109,12 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scale(1.36);
       display: block;
     }
+    .q-thumb img.yt-crop {
+      transform: scale(1.36);
+    }
+
     .q-meta { flex: 1; min-width: 0; }
     .q-title {
       font-size: 12.5px;
@@ -121,15 +139,14 @@
       padding-right: 4px;
     }
 
-    /* Tarjeta principal estilo Spotify */
     .sp-card {
-      background: rgba(10, 12, 20, 0.80);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(10, 12, 20, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.13);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border-radius: 18px;
       padding: 12px 14px 11px;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65),
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.68),
                   0 0 28px var(--accent-glow),
                   inset 0 1px 0 rgba(255, 255, 255, 0.08);
       display: flex;
@@ -144,7 +161,6 @@
       gap: 12px;
     }
 
-    /* Carátula cuadrada estilo Spotify */
     .cover-box {
       width: 54px;
       height: 54px;
@@ -161,9 +177,11 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scale(1.36);
       display: block;
       transition: opacity 0.25s ease;
+    }
+    .cover-box img.yt-crop {
+      transform: scale(1.36);
     }
 
     .cover-fallback {
@@ -174,7 +192,6 @@
       justify-content: center;
       font-weight: 700;
       font-size: 16px;
-      letter-spacing: -0.02em;
       color: rgba(255, 255, 255, 0.92);
     }
 
@@ -201,13 +218,21 @@
       align-items: center;
       gap: 6px;
       font-size: 12px;
-      color: rgba(215, 224, 244, 0.65);
+      color: rgba(215, 224, 244, 0.66);
     }
 
     .track-artist {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .status-tag {
+      font-size: 10px;
+      color: var(--accent);
+      opacity: 0.85;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .mini-eq {
@@ -233,7 +258,6 @@
     @keyframes eq2 { 0%,100% { height: 9px; } 50% { height: 3px; } }
     @keyframes eq3 { 0%,100% { height: 4px; } 50% { height: 11px; } }
 
-    /* Controles estilo Spotify a la derecha */
     .sp-controls {
       display: flex;
       align-items: center;
@@ -263,7 +287,6 @@
       color: var(--accent);
     }
 
-    /* Botón Play circular blanco estilo Spotify */
     .sp-play-btn {
       appearance: none;
       border: none;
@@ -276,19 +299,16 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 4px 16px rgba(255, 255, 255, 0.22);
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 16px rgba(255, 255, 255, 0.24);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
       margin: 0 2px;
     }
     .sp-play-btn:hover {
       transform: scale(1.07);
-      box-shadow: 0 6px 22px rgba(255, 255, 255, 0.34);
+      box-shadow: 0 6px 22px rgba(255, 255, 255, 0.36);
     }
-    .sp-play-btn:active {
-      transform: scale(0.96);
-    }
+    .sp-play-btn:active { transform: scale(0.96); }
 
-    /* Barra de progreso interactiva con tiempos estilo Spotify */
     .sp-progress-row {
       display: flex;
       align-items: center;
@@ -309,7 +329,6 @@
       display: flex;
       align-items: center;
       cursor: pointer;
-      position: relative;
     }
 
     .scrub-rail {
@@ -318,7 +337,6 @@
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.16);
       position: relative;
-      overflow: visible;
     }
 
     .scrub-fill {
@@ -330,9 +348,7 @@
       transition: width 0.22s linear, background 0.2s ease;
     }
 
-    .scrub-bar:hover .scrub-fill {
-      background: var(--accent);
-    }
+    .scrub-bar:hover .scrub-fill { background: var(--accent); }
 
     .scrub-thumb {
       position: absolute;
@@ -346,20 +362,7 @@
       box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
       transition: transform 0.15s ease;
     }
-    .scrub-bar:hover .scrub-thumb {
-      transform: translateY(-50%) scale(1);
-    }
-
-    /* Contenedor oculto de YouTube IFrame Player */
-    #yt-holder {
-      position: fixed;
-      width: 200px;
-      height: 200px;
-      opacity: 0.001;
-      pointer-events: none;
-      bottom: -240px;
-      left: -240px;
-    }
+    .scrub-bar:hover .scrub-thumb { transform: translateY(-50%) scale(1); }
 
     @media (max-width: 520px) {
       .player-wrap { bottom: 16px; }
@@ -370,12 +373,14 @@
   </style>
 </head>
 <body>
-  <canvas id="stage"></canvas>
+  <!-- Reproductor YouTube dentro del viewport detrás del lienzo -->
   <div id="yt-holder"><div id="yt-player"></div></div>
+  <audio id="audioFallback" preload="auto" crossorigin="anonymous"></audio>
+
+  <canvas id="stage"></canvas>
 
   <!-- Reproductor visual estilo Spotify -->
   <div class="player-wrap" id="playerWrap">
-    <!-- Mini lista desplegable con las 3 canciones del paisaje actual -->
     <div class="queue-drawer" id="queueDrawer"></div>
 
     <div class="sp-card">
@@ -390,6 +395,7 @@
           <div class="track-sub">
             <span class="mini-eq" id="miniEq"><span></span><span></span><span></span></span>
             <span class="track-artist" id="trackArtist">Dani Martín</span>
+            <span class="status-tag" id="statusTag"></span>
           </div>
         </div>
 
@@ -417,34 +423,36 @@
             <div class="scrub-fill" id="scrubFill"><span class="scrub-thumb"></span></div>
           </div>
         </div>
-        <span class="time-lbl right" id="timeTot">3:42</span>
+        <span class="time-lbl right" id="timeTot">4:18</span>
       </div>
     </div>
   </div>
 
   <script>
     /* =========================================================================
-       PLAYLIST POR PAISAJE — 3 CANCIONES REALES POR ARTISTA Y ESCENARIO
-       Cambiar cualquier canción es tan fácil como cambiar título, artista e ID.
+       PLAYLIST POR PAISAJE — 3 CANCIONES REALES POR ARTISTA
+       Audio principal: YouTube canción completa.
+       Respaldo automático si un sello bloquea el embed: audio oficial de estudio
+       vía Apple Music / iTunes (+ carátulas oficiales cuadradas en HD 600x600).
        ========================================================================= */
     const SCENE_PLAYLISTS = [
       // Paisaje 0: Playa de Noche -> Dani Martín
       [
-        { title: "Cero",               artist: "Dani Martín",               youtubeId: "HUGuH7NPb4g", dur: "4:18", grad: ["#1c2d5a", "#6e3b6e"], chordSet: 0 },
-        { title: "Qué Bonita la Vida", artist: "Dani Martín",               youtubeId: "XBuYmneAQ28", dur: "3:44", grad: ["#18345e", "#3c6e8f"], chordSet: 0 },
-        { title: "Emocional",          artist: "Dani Martín",               youtubeId: "U0-iZ-MXM34", dur: "4:02", grad: ["#291c4a", "#783b5c"], chordSet: 0 }
+        { title: "Cero",               artist: "Dani Martín",             query: "Dani Martin Cero",                 youtubeId: "HUGuH7NPb4g", dur: "4:18", grad: ["#1c2d5a", "#6e3b6e"] },
+        { title: "Qué Bonita la Vida", artist: "Dani Martín",             query: "Dani Martin Que Bonita la Vida",   youtubeId: "XBuYmneAQ28", dur: "3:44", grad: ["#18345e", "#3c6e8f"] },
+        { title: "Emocional",          artist: "Dani Martín",             query: "Dani Martin Emocional",            youtubeId: "U0-iZ-MXM34", dur: "4:02", grad: ["#291c4a", "#783b5c"] }
       ],
       // Paisaje 1: Bosque de Luciérnagas -> Quevedo
       [
-        { title: "Columbia",           artist: "Quevedo",                   youtubeId: "QlZNGcVfeF0", dur: "3:06", grad: ["#102c2b", "#b87424"], chordSet: 1 },
-        { title: "Vista al Mar",       artist: "Quevedo",                   youtubeId: "1Rgc58HftaE", dur: "3:01", grad: ["#0f2438", "#2d6a6a"], chordSet: 1 },
-        { title: "Playa del Inglés",   artist: "Quevedo, Myke Towers",      youtubeId: "yYVCf-y2YmE", dur: "3:57", grad: ["#221d38", "#c46b38"], chordSet: 1 }
+        { title: "Columbia",           artist: "Quevedo",                 query: "Quevedo Columbia",                 youtubeId: "QlZNGcVfeF0", dur: "3:06", grad: ["#102c2b", "#b87424"] },
+        { title: "Vista al Mar",       artist: "Quevedo",                 query: "Quevedo Vista al Mar",             youtubeId: "1Rgc58HftaE", dur: "3:01", grad: ["#0f2438", "#2d6a6a"] },
+        { title: "Playa del Inglés",   artist: "Quevedo, Myke Towers",    query: "Quevedo Playa del Ingles",         youtubeId: "yYVCf-y2YmE", dur: "3:57", grad: ["#221d38", "#c46b38"] }
       ],
       // Paisaje 2: Lago de Auroras -> Aitana
       [
-        { title: "Akureyri",           artist: "Aitana, Sebastián Yatra",   youtubeId: "2FOYmlLW1bw", dur: "3:36", grad: ["#0e2a47", "#38b2ac"], chordSet: 2 },
-        { title: "Vas a Quedarte",     artist: "Aitana",                    youtubeId: "e8vI0pYLcYU", dur: "3:46", grad: ["#26194d", "#884ea0"], chordSet: 2 },
-        { title: "Formentera",         artist: "Aitana, Nicki Nicole",      youtubeId: "9YqlmvpWLUg", dur: "3:27", grad: ["#17294d", "#c9569c"], chordSet: 2 }
+        { title: "Akureyri",           artist: "Aitana, Sebastián Yatra", query: "Aitana Akureyri",                  youtubeId: "2FOYmlLW1bw", dur: "3:36", grad: ["#0e2a47", "#38b2ac"] },
+        { title: "Vas a Quedarte",     artist: "Aitana",                  query: "Aitana Vas a Quedarte",            youtubeId: "e8vI0pYLcYU", dur: "3:46", grad: ["#26194d", "#884ea0"] },
+        { title: "Formentera",         artist: "Aitana, Nicki Nicole",    query: "Aitana Formentera",                youtubeId: "9YqlmvpWLUg", dur: "3:27", grad: ["#17294d", "#c9569c"] }
       ]
     ];
 
@@ -884,7 +892,8 @@
     }
 
     /* =========================================================================
-       REPRODUCTOR ESTILO SPOTIFY CON YOUTUBE REAL + CARÁTULAS + CAMBIO POR ESCENA
+       MOTOR DE MÚSICA REAL: YOUTUBE (CANCIÓN COMPLETA) + APPLE MUSIC STUDIO FALLBACK
+       Sin música sintética falsa. Carátulas oficiales 600x600 vía iTunes API.
        ========================================================================= */
     const playerWrap = document.getElementById("playerWrap");
     const queueDrawer = document.getElementById("queueDrawer");
@@ -892,6 +901,7 @@
     const coverFallback = document.getElementById("coverFallback");
     const trackTitleEl = document.getElementById("trackTitle");
     const trackArtistEl = document.getElementById("trackArtist");
+    const statusTagEl = document.getElementById("statusTag");
     const miniEq = document.getElementById("miniEq");
     const btnPlay = document.getElementById("btnPlay");
     const iconPlay = document.getElementById("iconPlay");
@@ -903,25 +913,23 @@
     const scrubFill = document.getElementById("scrubFill");
     const timeCurEl = document.getElementById("timeCur");
     const timeTotEl = document.getElementById("timeTot");
+    const audioEl = document.getElementById("audioFallback");
 
     let trackIdx = 0;
     let isPlaying = false;
+    let activeEngine = "none"; // "youtube" | "apple" | "none"
     let ytPlayer = null;
     let ytReady = false;
-    let ytFailed = false;
     let pendingPlay = false;
+    let ytWatchdog = null;
 
-    // Respaldo de sonido ambiental si se abre offline o en un entorno sin YouTube
-    let audioCtx = null, ambientTimer = null, chordStep = 0, fakeSec = 0;
-    const CHORD_SETS = [
-      [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 329.63], [196.00, 246.94, 293.66, 392.00]],
-      [[220.00, 261.63, 329.63, 440.00], [196.00, 246.94, 293.66, 392.00], [174.61, 220.00, 261.63, 349.23], [164.81, 196.00, 246.94, 329.63]],
-      [[293.66, 369.99, 440.00, 554.37], [246.94, 293.66, 369.99, 440.00], [196.00, 246.94, 293.66, 369.99], [220.00, 277.18, 329.63, 440.00]]
-    ];
+    // Cache de metadatos oficiales de Apple Music (carátula 600x600 + previewUrl real)
+    const appleCache = new Map();
+    const ytBlockedSet = new Set();
 
     function getCurrentList() { return SCENE_PLAYLISTS[currentScene]; }
     function getCurrentTrack() { return getCurrentList()[trackIdx]; }
-    function getThumbUrl(ytId) { return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`; }
+    function getYtThumb(ytId) { return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`; }
 
     function formatTime(sec) {
       if (!isFinite(sec) || sec < 0) return "0:00";
@@ -930,104 +938,165 @@
       return `${m}:${String(s).padStart(2, "0")}`;
     }
 
-    function ensureAudio() {
-      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
-    }
-
+    // Sonido suave de campanilla solo al tocar la concha / farol / estrella
+    let chimeCtx = null;
     function playChimeSound() {
       try {
-        ensureAudio(); if (!audioCtx) return;
-        const now = audioCtx.currentTime;
+        if (!chimeCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) chimeCtx = new AC(); }
+        if (!chimeCtx) return;
+        if (chimeCtx.state === "suspended") chimeCtx.resume();
+        const now = chimeCtx.currentTime;
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          const o = chimeCtx.createOscillator(), g = chimeCtx.createGain();
           o.type = "sine"; o.frequency.value = f;
           g.gain.setValueAtTime(0.0001, now + i * 0.055);
-          g.gain.exponentialRampToValueAtTime(0.038, now + i * 0.055 + 0.025);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.78);
-          o.connect(g); g.connect(audioCtx.destination);
-          o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.82);
+          g.gain.exponentialRampToValueAtTime(0.032, now + i * 0.055 + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.72);
+          o.connect(g); g.connect(chimeCtx.destination);
+          o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.75);
         });
       } catch (_) {}
     }
 
-    function playAmbientChord() {
-      if (!audioCtx || !isPlaying) return;
-      const set = CHORD_SETS[getCurrentTrack().chordSet % CHORD_SETS.length];
-      const chord = set[chordStep++ % set.length], now = audioCtx.currentTime;
-      chord.forEach((f, i) => {
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.type = i === 0 ? "triangle" : "sine"; o.frequency.value = f * (i === 0 ? 0.5 : 1);
-        g.gain.setValueAtTime(0.0001, now + i * 0.12);
-        g.gain.exponentialRampToValueAtTime(0.024, now + i * 0.12 + 0.5);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 3.3);
-        o.connect(g); g.connect(audioCtx.destination);
-        o.start(now + i * 0.12); o.stop(now + i * 0.12 + 3.4);
-      });
+    // Cargar carátula cuadrada HD y audio real de respaldo desde Apple Music / iTunes API
+    async function fetchAppleTrackMeta(tr) {
+      if (appleCache.has(tr.youtubeId)) return appleCache.get(tr.youtubeId);
+      try {
+        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(tr.query)}&entity=song&country=ES&limit=3`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const hit = data.results && data.results.find(r => r.previewUrl);
+        if (!hit) return null;
+        const meta = {
+          artwork: (hit.artworkUrl100 || "").replace("100x100bb", "600x600bb"),
+          previewUrl: hit.previewUrl
+        };
+        appleCache.set(tr.youtubeId, meta);
+        updatePlayerUI();
+        return meta;
+      } catch (_) {
+        return null;
+      }
     }
-    function startAmbient() { stopAmbient(); ensureAudio(); playAmbientChord(); ambientTimer = setInterval(playAmbientChord, 3200); }
-    function stopAmbient() { if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = null; } }
 
-    // Cargar YouTube IFrame API para reproducir las canciones reales completas
+    // Precargar carátulas HD y audios de estudio en segundo plano
+    SCENE_PLAYLISTS.flat().forEach(tr => fetchAppleTrackMeta(tr));
+
+    // Cargar YouTube IFrame API
     const ytScript = document.createElement("script");
     ytScript.src = "https://www.youtube.com/iframe_api";
-    ytScript.onerror = () => { ytFailed = true; };
     document.head.appendChild(ytScript);
 
     window.onYouTubeIframeAPIReady = () => {
       ytPlayer = new YT.Player("yt-player", {
-        height: "200",
-        width: "200",
+        height: "158",
+        width: "280",
         videoId: getCurrentTrack().youtubeId,
+        host: "https://www.youtube.com",
         playerVars: {
           autoplay: 0,
           controls: 0,
           playsinline: 1,
           rel: 0,
-          origin: window.location.origin === "null" ? undefined : window.location.origin
+          modestbranding: 1,
+          enablejsapi: 1,
+          origin: window.location.origin !== "null" ? window.location.origin : undefined
         },
         events: {
-          onReady: () => {
+          onReady: (e) => {
             ytReady = true;
+            try {
+              const ifr = e.target.getIframe();
+              if (ifr) {
+                ifr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+                ifr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+              }
+            } catch (_) {}
             if (pendingPlay) {
               pendingPlay = false;
               playCurrentTrack();
             }
           },
           onStateChange: e => {
-            if (e.data === 1) { // PLAYING
+            if (e.data === 1) { // PLAYING en YouTube
+              clearWatchdog();
+              activeEngine = "youtube";
               isPlaying = true;
-              stopAmbient();
+              audioEl.pause();
+              statusTagEl.textContent = "";
               updatePlayerUI();
-            } else if (e.data === 2) { // PAUSED
+            } else if (e.data === 2 && activeEngine === "youtube") {
               isPlaying = false;
               updatePlayerUI();
-            } else if (e.data === 0) { // ENDED
+            } else if (e.data === 0 && activeEngine === "youtube") {
               nextTrack();
             }
           },
           onError: () => {
-            ytFailed = true;
-            if (isPlaying) startAmbient();
+            clearWatchdog();
+            ytBlockedSet.add(getCurrentTrack().youtubeId);
+            if (isPlaying || pendingPlay) {
+              playAppleStudioTrack(getCurrentTrack());
+            }
           }
         }
       });
     };
 
+    function clearWatchdog() {
+      if (ytWatchdog) { clearTimeout(ytWatchdog); ytWatchdog = null; }
+    }
+
+    async function playAppleStudioTrack(tr) {
+      clearWatchdog();
+      if (ytReady && ytPlayer && ytPlayer.pauseVideo) {
+        try { ytPlayer.pauseVideo(); } catch (_) {}
+      }
+      statusTagEl.textContent = "Cargando…";
+      const meta = await fetchAppleTrackMeta(tr);
+      if (getCurrentTrack().youtubeId !== tr.youtubeId) return;
+      if (meta && meta.previewUrl) {
+        activeEngine = "apple";
+        audioEl.src = meta.previewUrl;
+        audioEl.currentTime = 0;
+        try {
+          await audioEl.play();
+          isPlaying = true;
+          statusTagEl.textContent = "";
+        } catch (_) {
+          isPlaying = false;
+          statusTagEl.textContent = "Pulsa ▶";
+        }
+      } else {
+        isPlaying = false;
+        statusTagEl.textContent = "Sin audio";
+      }
+      updatePlayerUI();
+    }
+
+    audioEl.addEventListener("ended", () => {
+      if (activeEngine === "apple") nextTrack();
+    });
+
     function renderQueue() {
       const list = getCurrentList();
-      queueDrawer.innerHTML = list.map((tr, i) => `
-        <div class="queue-item ${i === trackIdx ? "active" : ""}" data-idx="${i}">
-          <div class="q-thumb" style="background:linear-gradient(135deg,${tr.grad[0]},${tr.grad[1]})">
-            <img src="${getThumbUrl(tr.youtubeId)}" alt="" onerror="this.style.display='none'" />
+      queueDrawer.innerHTML = list.map((tr, i) => {
+        const apple = appleCache.get(tr.youtubeId);
+        const src = apple && apple.artwork ? apple.artwork : getYtThumb(tr.youtubeId);
+        const cls = apple && apple.artwork ? "" : "yt-crop";
+        return `
+          <div class="queue-item ${i === trackIdx ? "active" : ""}" data-idx="${i}">
+            <div class="q-thumb" style="background:linear-gradient(135deg,${tr.grad[0]},${tr.grad[1]})">
+              <img src="${src}" class="${cls}" alt="" onerror="this.style.display='none'" />
+            </div>
+            <div class="q-meta">
+              <div class="q-title">${tr.title}</div>
+              <div class="q-artist">${tr.artist}</div>
+            </div>
+            <span class="q-dur">${tr.dur}</span>
           </div>
-          <div class="q-meta">
-            <div class="q-title">${tr.title}</div>
-            <div class="q-artist">${tr.artist}</div>
-          </div>
-          <span class="q-dur">${tr.dur}</span>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
       queueDrawer.querySelectorAll(".queue-item").forEach(el => {
         el.addEventListener("click", () => {
@@ -1040,21 +1109,26 @@
     function updatePlayerUI() {
       const sc = SCENES[currentScene];
       const tr = getCurrentTrack();
+      const apple = appleCache.get(tr.youtubeId);
 
       playerWrap.style.setProperty("--accent", sc.accent);
       playerWrap.style.setProperty("--accent-glow", sc.glow);
 
       trackTitleEl.textContent = tr.title;
       trackArtistEl.textContent = tr.artist;
-      timeTotEl.textContent = tr.dur;
+      if (activeEngine !== "apple") timeTotEl.textContent = tr.dur;
 
-      // Carátula real de la canción con respaldo artístico inmediato
       coverFallback.style.background = `linear-gradient(135deg, ${tr.grad[0]}, ${tr.grad[1]})`;
       coverFallback.textContent = tr.title.slice(0, 1).toUpperCase();
-      coverImg.style.opacity = "0";
-      coverImg.onload = () => { coverImg.style.opacity = "1"; };
-      coverImg.onerror = () => { coverImg.style.opacity = "0"; };
-      coverImg.src = getThumbUrl(tr.youtubeId);
+      const artSrc = apple && apple.artwork ? apple.artwork : getYtThumb(tr.youtubeId);
+      coverImg.classList.toggle("yt-crop", !(apple && apple.artwork));
+      if (coverImg.dataset.src !== artSrc) {
+        coverImg.dataset.src = artSrc;
+        coverImg.style.opacity = "0";
+        coverImg.onload = () => { coverImg.style.opacity = "1"; };
+        coverImg.onerror = () => { coverImg.style.opacity = "0"; };
+        coverImg.src = artSrc;
+      }
 
       iconPlay.style.display = isPlaying ? "none" : "block";
       iconPause.style.display = isPlaying ? "block" : "none";
@@ -1065,45 +1139,71 @@
 
     function playCurrentTrack() {
       const tr = getCurrentTrack();
-      fakeSec = 0;
+      clearWatchdog();
+      audioEl.pause();
       scrubFill.style.width = "0%";
       timeCurEl.textContent = "0:00";
       isPlaying = true;
-      ytFailed = false;
+      statusTagEl.textContent = "Cargando…";
+      updatePlayerUI();
+
+      if (ytBlockedSet.has(tr.youtubeId)) {
+        playAppleStudioTrack(tr);
+        return;
+      }
 
       if (ytReady && ytPlayer && ytPlayer.loadVideoById) {
-        stopAmbient();
-        ytPlayer.loadVideoById(tr.youtubeId);
-        ytPlayer.playVideo();
+        activeEngine = "youtube";
+        try {
+          ytPlayer.unMute();
+          ytPlayer.setVolume(100);
+          ytPlayer.loadVideoById(tr.youtubeId);
+          ytPlayer.playVideo();
+        } catch (_) {
+          playAppleStudioTrack(tr);
+          return;
+        }
+        ytWatchdog = setTimeout(() => {
+          const st = ytPlayer && ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+          if (st !== 1 && isPlaying) {
+            ytBlockedSet.add(tr.youtubeId);
+            playAppleStudioTrack(tr);
+          }
+        }, 4000);
       } else {
         pendingPlay = true;
-        startAmbient();
+        playAppleStudioTrack(tr);
       }
-      updatePlayerUI();
     }
 
     function togglePlay() {
       if (isPlaying) {
+        clearWatchdog();
         isPlaying = false;
-        stopAmbient();
-        if (ytReady && ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
-        updatePlayerUI();
-      } else {
-        if (ytReady && ytPlayer && !ytFailed) {
-          const curId = ytPlayer.getVideoData ? ytPlayer.getVideoData().video_id : "";
-          if (curId !== getCurrentTrack().youtubeId) {
-            playCurrentTrack();
-            return;
-          }
-          isPlaying = true;
-          stopAmbient();
-          ytPlayer.playVideo();
-        } else {
-          isPlaying = true;
-          pendingPlay = !ytReady;
-          startAmbient();
+        pendingPlay = false;
+        statusTagEl.textContent = "";
+        audioEl.pause();
+        if (ytReady && ytPlayer && ytPlayer.pauseVideo) {
+          try { ytPlayer.pauseVideo(); } catch (_) {}
         }
         updatePlayerUI();
+      } else {
+        if (activeEngine === "apple" && audioEl.src) {
+          isPlaying = true;
+          audioEl.play().catch(() => playCurrentTrack());
+          updatePlayerUI();
+        } else if (activeEngine === "youtube" && ytReady && ytPlayer && !ytBlockedSet.has(getCurrentTrack().youtubeId)) {
+          const curId = ytPlayer.getVideoData ? ytPlayer.getVideoData().video_id : "";
+          if (curId === getCurrentTrack().youtubeId) {
+            isPlaying = true;
+            try { ytPlayer.unMute(); ytPlayer.playVideo(); } catch (_) {}
+            updatePlayerUI();
+            return;
+          }
+          playCurrentTrack();
+        } else {
+          playCurrentTrack();
+        }
       }
     }
 
@@ -1111,8 +1211,10 @@
       trackIdx = (trackIdx + 1) % getCurrentList().length;
       if (isPlaying) playCurrentTrack();
       else {
-        if (ytReady && ytPlayer && ytPlayer.cueVideoById) ytPlayer.cueVideoById(getCurrentTrack().youtubeId);
-        scrubFill.style.width = "0%"; timeCurEl.textContent = "0:00";
+        activeEngine = "none";
+        scrubFill.style.width = "0%";
+        timeCurEl.textContent = "0:00";
+        statusTagEl.textContent = "";
         updatePlayerUI();
       }
     }
@@ -1121,8 +1223,10 @@
       trackIdx = (trackIdx - 1 + getCurrentList().length) % getCurrentList().length;
       if (isPlaying) playCurrentTrack();
       else {
-        if (ytReady && ytPlayer && ytPlayer.cueVideoById) ytPlayer.cueVideoById(getCurrentTrack().youtubeId);
-        scrubFill.style.width = "0%"; timeCurEl.textContent = "0:00";
+        activeEngine = "none";
+        scrubFill.style.width = "0%";
+        timeCurEl.textContent = "0:00";
+        statusTagEl.textContent = "";
         updatePlayerUI();
       }
     }
@@ -1135,41 +1239,38 @@
       btnQueue.classList.toggle("active", open);
     });
 
-    // Barra interactiva para adelantar o retroceder en la canción
     scrubBar.addEventListener("click", e => {
       const rect = scrubBar.getBoundingClientRect();
       const ratio = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-      if (ytReady && ytPlayer && ytPlayer.getDuration && !ytFailed) {
+      if (activeEngine === "youtube" && ytReady && ytPlayer && ytPlayer.getDuration) {
         const dur = ytPlayer.getDuration();
         if (dur > 0) {
           ytPlayer.seekTo(dur * ratio, true);
           scrubFill.style.width = `${ratio * 100}%`;
           timeCurEl.textContent = formatTime(dur * ratio);
         }
-      } else {
-        fakeSec = ratio * 210;
+      } else if (activeEngine === "apple" && audioEl.duration > 0) {
+        audioEl.currentTime = audioEl.duration * ratio;
         scrubFill.style.width = `${ratio * 100}%`;
-        timeCurEl.textContent = formatTime(fakeSec);
+        timeCurEl.textContent = formatTime(audioEl.currentTime);
       }
     });
 
-    // Sincronizar barra de progreso cada 300ms
     setInterval(() => {
       if (!isPlaying) return;
-      if (ytReady && ytPlayer && ytPlayer.getDuration && !ytFailed) {
-        const dur = ytPlayer.getDuration();
-        const cur = ytPlayer.getCurrentTime();
+      if (activeEngine === "youtube" && ytReady && ytPlayer && ytPlayer.getDuration) {
+        const dur = ytPlayer.getDuration(), cur = ytPlayer.getCurrentTime();
         if (dur > 0) {
           scrubFill.style.width = `${clamp((cur / dur) * 100, 0, 100)}%`;
           timeCurEl.textContent = formatTime(cur);
           timeTotEl.textContent = formatTime(dur);
         }
-      } else {
-        fakeSec = (fakeSec + 0.3) % 210;
-        scrubFill.style.width = `${(fakeSec / 210) * 100}%`;
-        timeCurEl.textContent = formatTime(fakeSec);
+      } else if (activeEngine === "apple" && audioEl.duration > 0) {
+        scrubFill.style.width = `${clamp((audioEl.currentTime / audioEl.duration) * 100, 0, 100)}%`;
+        timeCurEl.textContent = formatTime(audioEl.currentTime);
+        timeTotEl.textContent = formatTime(audioEl.duration);
       }
-    }, 300);
+    }, 250);
 
     /* =========================================================================
        INTERACCIÓN CON LA CONCHA, EL FAROL Y LA ESTRELLA
@@ -1199,14 +1300,14 @@
         canvas.style.cursor = "default";
         playChimeSound();
 
-        // Cambiar automáticamente a las 3 canciones del nuevo paisaje / artista
         trackIdx = 0;
         if (isPlaying) {
           playCurrentTrack();
         } else {
-          if (ytReady && ytPlayer && ytPlayer.cueVideoById) ytPlayer.cueVideoById(getCurrentTrack().youtubeId);
+          activeEngine = "none";
           scrubFill.style.width = "0%";
           timeCurEl.textContent = "0:00";
+          statusTagEl.textContent = "";
           updatePlayerUI();
         }
       }
