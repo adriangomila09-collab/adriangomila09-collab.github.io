@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Paisajes Nocturnos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #030408;
+      color: #f4f6fc;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* =====================================================================
+       REPRODUCTOR VISUAL ESTILO SPOTIFY (CON CARÁTULA Y COLA DESPLEGABLE)
+       ===================================================================== */
+    .player-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 25;
+      width: min(430px, calc(100vw - 24px));
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      --accent: #a5d8ff;
+      --accent-glow: rgba(165, 216, 255, 0.28);
+    }
+
+    /* Cola desplegable de las 3 canciones del paisaje actual */
+    .queue-drawer {
+      background: rgba(11, 13, 22, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      animation: drawerIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .queue-drawer.open { display: flex; }
+
+    @keyframes drawerIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+    .queue-item:hover { background: rgba(255, 255, 255, 0.08); }
+    .queue-item.active { background: rgba(255, 255, 255, 0.11); }
+
+    .q-thumb {
+      width: 36px;
+      height: 36px;
+      border-radius: 7px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #141826;
+      position: relative;
+    }
+    .q-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.36);
+      display: block;
+    }
+    .q-meta { flex: 1; min-width: 0; }
+    .q-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f4f6fc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .queue-item.active .q-title { color: var(--accent); }
+    .q-artist {
+      font-size: 11px;
+      color: rgba(215, 224, 244, 0.58);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .q-dur {
+      font-size: 11px;
+      color: rgba(215, 224, 244, 0.45);
+      font-variant-numeric: tabular-nums;
+      padding-right: 4px;
+    }
+
+    /* Tarjeta principal estilo Spotify */
+    .sp-card {
+      background: rgba(10, 12, 20, 0.80);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 18px;
+      padding: 12px 14px 11px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65),
+                  0 0 28px var(--accent-glow),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: box-shadow 0.5s ease;
+    }
+
+    .sp-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Carátula cuadrada estilo Spotify */
+    .cover-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #141826;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      position: relative;
+    }
+
+    .cover-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.36);
+      display: block;
+      transition: opacity 0.25s ease;
+    }
+
+    .cover-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .track-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .track-title {
+      font-size: 14px;
+      font-weight: 650;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.01em;
+    }
+
+    .track-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: rgba(215, 224, 244, 0.65);
+    }
+
+    .track-artist {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 1.5px;
+      height: 11px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      flex-shrink: 0;
+    }
+    .mini-eq.playing { opacity: 1; }
+    .mini-eq span {
+      width: 2.2px;
+      height: 3px;
+      background: var(--accent);
+      border-radius: 1px;
+    }
+    .mini-eq.playing span:nth-child(1) { animation: eq1 0.8s ease-in-out infinite; }
+    .mini-eq.playing span:nth-child(2) { animation: eq2 0.62s ease-in-out infinite; }
+    .mini-eq.playing span:nth-child(3) { animation: eq3 0.92s ease-in-out infinite; }
+    @keyframes eq1 { 0%,100% { height: 3px; } 50% { height: 10px; } }
+    @keyframes eq2 { 0%,100% { height: 9px; } 50% { height: 3px; } }
+    @keyframes eq3 { 0%,100% { height: 4px; } 50% { height: 11px; } }
+
+    /* Controles estilo Spotify a la derecha */
+    .sp-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .sp-icon-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(235, 240, 255, 0.72);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+    }
+    .sp-icon-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .sp-icon-btn.active {
+      color: var(--accent);
+    }
+
+    /* Botón Play circular blanco estilo Spotify */
+    .sp-play-btn {
+      appearance: none;
+      border: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #080a12;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(255, 255, 255, 0.22);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, box-shadow 0.2s ease;
+      margin: 0 2px;
+    }
+    .sp-play-btn:hover {
+      transform: scale(1.07);
+      box-shadow: 0 6px 22px rgba(255, 255, 255, 0.34);
+    }
+    .sp-play-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Barra de progreso interactiva con tiempos estilo Spotify */
+    .sp-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .time-lbl {
+      font-size: 10.5px;
+      color: rgba(215, 224, 244, 0.52);
+      font-variant-numeric: tabular-nums;
+      min-width: 28px;
+    }
+    .time-lbl.right { text-align: right; }
+
+    .scrub-bar {
+      flex: 1;
+      height: 12px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .scrub-rail {
+      width: 100%;
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      position: relative;
+      overflow: visible;
+    }
+
+    .scrub-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #ffffff;
+      position: relative;
+      transition: width 0.22s linear, background 0.2s ease;
+    }
+
+    .scrub-bar:hover .scrub-fill {
+      background: var(--accent);
+    }
+
+    .scrub-thumb {
+      position: absolute;
+      right: -5px;
+      top: 50%;
+      transform: translateY(-50%) scale(0);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease;
+    }
+    .scrub-bar:hover .scrub-thumb {
+      transform: translateY(-50%) scale(1);
+    }
+
+    /* Contenedor oculto de YouTube IFrame Player */
+    #yt-holder {
+      position: fixed;
+      width: 200px;
+      height: 200px;
+      opacity: 0.001;
+      pointer-events: none;
+      bottom: -240px;
+      left: -240px;
+    }
+
+    @media (max-width: 520px) {
+      .player-wrap { bottom: 16px; }
+      .cover-box { width: 48px; height: 48px; }
+      .track-title { font-size: 13px; }
+      .sp-play-btn { width: 35px; height: 35px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <div id="yt-holder"><div id="yt-player"></div></div>
+
+  <!-- Reproductor visual estilo Spotify -->
+  <div class="player-wrap" id="playerWrap">
+    <!-- Mini lista desplegable con las 3 canciones del paisaje actual -->
+    <div class="queue-drawer" id="queueDrawer"></div>
+
+    <div class="sp-card">
+      <div class="sp-top">
+        <div class="cover-box" id="coverBox">
+          <div class="cover-fallback" id="coverFallback"></div>
+          <img id="coverImg" alt="Carátula" />
+        </div>
+
+        <div class="track-meta">
+          <div class="track-title" id="trackTitle">Cero</div>
+          <div class="track-sub">
+            <span class="mini-eq" id="miniEq"><span></span><span></span><span></span></span>
+            <span class="track-artist" id="trackArtist">Dani Martín</span>
+          </div>
+        </div>
+
+        <div class="sp-controls">
+          <button class="sp-icon-btn" id="btnPrev" aria-label="Anterior" title="Anterior">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button class="sp-play-btn" id="btnPlay" aria-label="Reproducir o pausar" title="Reproducir / Pausar">
+            <svg id="iconPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="iconPause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <button class="sp-icon-btn" id="btnNext" aria-label="Siguiente" title="Siguiente">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button class="sp-icon-btn" id="btnQueue" aria-label="Canciones de este paisaje" title="Canciones de este paisaje">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h14v2H3V6zm0 5h14v2H3v-2zm0 5h10v2H3v-2zm16-1v-4h2v6.5a2.5 2.5 0 1 1-2-2.45V15z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sp-progress-row">
+        <span class="time-lbl" id="timeCur">0:00</span>
+        <div class="scrub-bar" id="scrubBar">
+          <div class="scrub-rail">
+            <div class="scrub-fill" id="scrubFill"><span class="scrub-thumb"></span></div>
+          </div>
+        </div>
+        <span class="time-lbl right" id="timeTot">3:42</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       PLAYLIST POR PAISAJE — 3 CANCIONES REALES POR ARTISTA Y ESCENARIO
+       Cambiar cualquier canción es tan fácil como cambiar título, artista e ID.
+       ========================================================================= */
+    const SCENE_PLAYLISTS = [
+      // Paisaje 0: Playa de Noche -> Dani Martín
+      [
+        { title: "Cero",               artist: "Dani Martín",               youtubeId: "HUGuH7NPb4g", dur: "4:18", grad: ["#1c2d5a", "#6e3b6e"], chordSet: 0 },
+        { title: "Qué Bonita la Vida", artist: "Dani Martín",               youtubeId: "XBuYmneAQ28", dur: "3:44", grad: ["#18345e", "#3c6e8f"], chordSet: 0 },
+        { title: "Emocional",          artist: "Dani Martín",               youtubeId: "U0-iZ-MXM34", dur: "4:02", grad: ["#291c4a", "#783b5c"], chordSet: 0 }
+      ],
+      // Paisaje 1: Bosque de Luciérnagas -> Quevedo
+      [
+        { title: "Columbia",           artist: "Quevedo",                   youtubeId: "QlZNGcVfeF0", dur: "3:06", grad: ["#102c2b", "#b87424"], chordSet: 1 },
+        { title: "Vista al Mar",       artist: "Quevedo",                   youtubeId: "1Rgc58HftaE", dur: "3:01", grad: ["#0f2438", "#2d6a6a"], chordSet: 1 },
+        { title: "Playa del Inglés",   artist: "Quevedo, Myke Towers",      youtubeId: "yYVCf-y2YmE", dur: "3:57", grad: ["#221d38", "#c46b38"], chordSet: 1 }
+      ],
+      // Paisaje 2: Lago de Auroras -> Aitana
+      [
+        { title: "Akureyri",           artist: "Aitana, Sebastián Yatra",   youtubeId: "2FOYmlLW1bw", dur: "3:36", grad: ["#0e2a47", "#38b2ac"], chordSet: 2 },
+        { title: "Vas a Quedarte",     artist: "Aitana",                    youtubeId: "e8vI0pYLcYU", dur: "3:46", grad: ["#26194d", "#884ea0"], chordSet: 2 },
+        { title: "Formentera",         artist: "Aitana, Nicki Nicole",      youtubeId: "9YqlmvpWLUg", dur: "3:27", grad: ["#17294d", "#c9569c"], chordSet: 2 }
+      ]
+    ];
+
+    /* =========================================================================
+       MOTOR DE PIXEL-ART SEPARADO DE ALTA DEFINICIÓN CON BLOOM CINEMATOGRÁFICO
+       ========================================================================= */
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const pixCanvas = document.createElement("canvas");
+    const pixCtx = pixCanvas.getContext("2d");
+    const glowCanvas = document.createElement("canvas");
+    const glowCtx = glowCanvas.getContext("2d");
+    const gridCanvas = document.createElement("canvas");
+    const gridCtx = gridCanvas.getContext("2d");
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+    const hash2 = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123; return n - Math.floor(n); };
+
+    let COLS = 138, ROWS = 82, W = 0, H = 0, DPR = 1;
+    let cellStep = 10, gap = 2, drawW = 0, drawH = 0, offsetX = 0, offsetY = 0;
+    let imgData = null, buf = null, glowData = null, gBuf = null;
+
+    function buildGridMask() {
+      gridCanvas.width = Math.floor(W * DPR);
+      gridCanvas.height = Math.floor(H * DPR);
+      gridCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      gridCtx.clearRect(0, 0, W, H);
+      gridCtx.fillStyle = "#030408";
+      for (let gx = 0; gx <= COLS; gx++) gridCtx.fillRect(offsetX + gx * cellStep - gap * 0.5, 0, gap, H);
+      for (let gy = 0; gy <= ROWS; gy++) gridCtx.fillRect(0, offsetY + gy * cellStep - gap * 0.5, W, gap);
+    }
+
+    function resize() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      const isPortrait = H > W * 1.05;
+      COLS = isPortrait ? 74 : 138;
+      ROWS = isPortrait ? 110 : 82;
+      cellStep = Math.max(W / COLS, H / ROWS);
+      gap = Math.max(1.3, cellStep * 0.22);
+      drawW = COLS * cellStep; drawH = ROWS * cellStep;
+      offsetX = (W - drawW) * 0.5; offsetY = (H - drawH) * 0.5;
+
+      pixCanvas.width = COLS; pixCanvas.height = ROWS;
+      glowCanvas.width = COLS; glowCanvas.height = ROWS;
+      imgData = pixCtx.createImageData(COLS, ROWS); buf = imgData.data;
+      glowData = glowCtx.createImageData(COLS, ROWS); gBuf = glowData.data;
+      buildGridMask();
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const SCENES = [
+      { id: "beach",  objNorm: [0.24, 0.72], hitR: 0.075, tint: [255, 205, 230], accent: "#f8b4d9", glow: "rgba(248, 180, 217, 0.22)" },
+      { id: "forest", objNorm: [0.76, 0.64], hitR: 0.075, tint: [255, 214, 110], accent: "#ffd166", glow: "rgba(255, 209, 102, 0.22)" },
+      { id: "aurora", objNorm: [0.75, 0.71], hitR: 0.075, tint: [148, 245, 255], accent: "#7aefff", glow: "rgba(122, 239, 255, 0.22)" }
+    ];
+
+    const SHELL_SPRITE = [
+      "....PPPPP....", "..PPWWMWWPP..", ".PWWCMWMCWWP.", "PWWMMCWCMMWWP",
+      "PWMCCWWWMCMWP", "PWWMMWWWMMWWP", ".PWWMPWPMPWP.", "..PPPMWMPPP..",
+      "...DDPPWDD...", "....DDDDD...."
+    ];
+    const LANTERN_SPRITE = [
+      ".....IIIII.", "....I....I.", "...III...B.", "..IIIII..B.", "..IGYGI..B.",
+      "..IYFYI..B.", "..IYFWI..B.", "..IGYGI..B.", "..IIIII..B.", "...III...B.",
+      ".........B.", ".........B.", ".........B.", "........BBB", ".......BBBB"
+    ];
+    const STAR_SPRITE = [
+      ".....W.....", ".....C.....", "....CWC....", "...CVWVC...", "..CCWWWCC..",
+      "WCWWWWWWWCW", "..CCWWWCC..", "...CVWVC...", "....CWC....", ".....C.....", ".....W....."
+    ];
+
+    const FIREFLIES = Array.from({ length: 34 }, (_, i) => ({
+      u0: 0.06 + hash2(i, 21.1) * 0.88, v0: 0.22 + hash2(i, 25.3) * 0.56,
+      rx: 0.025 + hash2(i, 29.7) * 0.06, ry: 0.02 + hash2(i, 33.4) * 0.045,
+      sp: 0.30 + hash2(i, 38.2) * 0.55, ph: hash2(i, 41.9) * Math.PI * 2, near: i % 3 === 0
+    }));
+    const SNOW = Array.from({ length: 52 }, (_, i) => ({
+      u: hash2(i, 51.3), v: hash2(i, 56.8),
+      vy: 0.032 + hash2(i, 62.1) * 0.048, sway: 0.012 + hash2(i, 66.4) * 0.02, ph: hash2(i, 71.2) * Math.PI * 2
+    }));
+
+    let currentScene = 0, prevScene = 0, transitioning = false, transStart = 0, transOrigin = [0.5, 0.5];
+    const TRANS_DUR = 1.45;
+    let hoverObj = false;
+
+    const outA = new Float32Array(4), outB = new Float32Array(4), aurTmp = new Float32Array(4);
+
+    function setPix(idx, r, g, b, gl) {
+      buf[idx]     = r < 0 ? 0 : r > 255 ? 255 : r;
+      buf[idx + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+      buf[idx + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+      buf[idx + 3] = 255;
+      if (gl > 0.05) {
+        const k = gl > 1 ? 1 : gl;
+        gBuf[idx] = buf[idx]*k; gBuf[idx+1] = buf[idx+1]*k; gBuf[idx+2] = buf[idx+2]*k; gBuf[idx+3] = 255;
+      } else {
+        gBuf[idx] = gBuf[idx+1] = gBuf[idx+2] = 0; gBuf[idx+3] = 255;
+      }
+    }
+
+    function sampleBeach(gx, gy, t, out) {
+      const u = (gx + 0.5) / COLS, v = (gy + 0.5) / ROWS, aspect = COLS / ROWS;
+      const horizon = 0.47;
+      const shore = 0.65 + Math.sin(u*4.4 + 0.7)*0.022 + u*0.026 + Math.sin(t*1.05 - u*3.8)*0.014 + Math.sin(t*1.9 + u*7)*0.004;
+      const moonU = 0.73, moonV = 0.20;
+      const dxM = (u - moonU)*aspect, dyM = v - moonV, distMoon = Math.hypot(dxM, dyM);
+      let r = 0, g = 0, b = 0, glow = 0;
+
+      if (v < horizon) {
+        const k = v / horizon;
+        if (k < 0.58) { const f = k/0.58; r = lerp(5,14,f); g = lerp(7,20,f); b = lerp(20,48,f); }
+        else { const f = (k-0.58)/0.42; r = lerp(14,38,f); g = lerp(20,36,f); b = lerp(48,76,f); }
+
+        const mwD = Math.abs((u*0.85 + v*1.15) - 0.48);
+        if (mwD < 0.16 && v < 0.40) { const mw = Math.pow(1 - mwD/0.16, 2)*(0.55 + 0.45*Math.sin(u*26 - v*18)); r+=16*mw; g+=20*mw; b+=40*mw; }
+        const sH = hash2(gx, gy);
+        if (sH > 0.968 && distMoon > 0.11 && v < 0.44) {
+          const tw = 0.4 + 0.6*Math.sin(t*(1.4 + (sH*50)%2.4) + sH*100), warm = sH > 0.988;
+          r+=(warm?245:190)*tw; g+=(warm?215:215)*tw; b+=(warm?175:255)*tw;
+          if (sH > 0.985) glow = tw * 0.72;
+        }
+        const sc = t % 9.2;
+        if (sc < 0.9) {
+          const p = sc/0.9, du = (u-(0.22+p*0.34))*aspect, dv = v-(0.07+p*0.14);
+          const along = -(du*0.92 + dv*0.39), perp = Math.abs(-du*0.39 + dv*0.92);
+          if (along >= 0 && along < 0.12 && perp < 0.011) { const fade = (1 - along/0.12)*Math.sin(p*Math.PI); r+=235*fade; g+=242*fade; b+=255*fade; glow=Math.max(glow,fade*0.95); }
+        }
+        const c1 = Math.sin(u*6.5 + t*0.025 + Math.sin(v*18)*0.6)*Math.cos(u*3.8 - t*0.018);
+        if (c1 > 0.32 && v > 0.12 && v < 0.43) {
+          const cd = clamp((c1-0.32)*1.4,0,1)*(0.65 + 0.35*Math.sin(u*12 - t*0.032 + v*9)), ml = Math.exp(-distMoon*2.8);
+          r=lerp(r,22+95*ml,cd*0.65); g=lerp(g,28+105*ml,cd*0.65); b=lerp(b,54+125*ml,cd*0.65);
+        }
+        if (distMoon < 0.34) { const h = Math.pow(1 - distMoon/0.34, 2.4); r+=82*h; g+=102*h; b+=150*h; glow=Math.max(glow,h*0.45); }
+        if (distMoon < 0.088) {
+          const es = smoothstep(0.088, 0.045, distMoon), cr = (Math.sin(dxM*55+dyM*30)*Math.cos(dyM*48-dxM*25) > 0.35) ? -22 : 0;
+          r=228+24*es+cr; g=226+22*es+cr; b=212+24*es+cr; glow=0.85;
+        }
+        const lhU = 0.095, lhV = horizon - 0.118, beamAng = Math.sin(t*0.55)*0.28 - 0.14;
+        const bu = (u - lhU)*aspect, bv = v - lhV;
+        if (bu > 0 && bu < 0.72) {
+          const da = Math.abs(Math.atan2(bv, bu) - beamAng), cone = 0.045 + bu*0.08;
+          if (da < cone) { const bi = (1 - da/cone)*Math.pow(1 - bu/0.72, 1.5)*0.38; r+=255*bi; g+=224*bi; b+=155*bi; glow=Math.max(glow,bi*0.75); }
+        }
+        const cliff1 = horizon - (0.092*Math.exp(-Math.pow((u-0.08)/0.11,2)) + 0.042*Math.exp(-Math.pow((u-0.20)/0.08,2)));
+        const cliffFar = horizon - 0.038*Math.exp(-Math.pow((u-0.88)/0.14,2));
+        if (v > cliffFar) { r=12; g=16; b=34; glow=0; }
+        if (v > cliff1)   { r=7; g=10; b=22; glow=0; }
+        if (Math.abs(u - lhU) < 0.011 && v > lhV + 0.008 && v < cliff1 + 0.01) { r=16; g=18; b=34; glow=0; }
+        if (Math.hypot((u - lhU)*aspect, v - lhV) < 0.015) { const p = 0.65+0.35*Math.sin(t*2.2); r=255; g=224*p+25; b=135*p; glow=0.95; }
+        const trunkV = v - (cliff1 - 0.078);
+        if (trunkV > 0 && trunkV < 0.095) {
+          const trunkU = 0.175 - Math.pow(trunkV*8, 1.4)*0.018 + Math.sin(t*1.1)*0.002*(1 - trunkV/0.095);
+          if (Math.abs(u - trunkU) < 0.0065) { r=6; g=9; b=20; glow=0; }
+        }
+        const pu = (u - (0.175 + Math.sin(t*1.1)*0.002))*aspect, pv = v - (cliff1 - 0.078);
+        if (Math.hypot(pu, pv) < 0.075) {
+          for (let f = -2; f <= 2; f++) {
+            const side = f === 0 ? 1 : Math.sign(f), droop = 0.02 + Math.abs(f)*0.016;
+            const leafY = -0.018 + pu*pu*(6.5+Math.abs(f)*2.5) - Math.abs(pu)*(0.25+droop*2);
+            if (pu*side >= -0.008 && Math.abs(pu) < 0.068 && Math.abs(pv - leafY) < 0.008) { r=6; g=9; b=20; glow=0; }
+          }
+        }
+      } else if (v < shore) {
+        const wk = (v - horizon)/Math.max(0.01, shore - horizon);
+        r=lerp(10,16,wk); g=lerp(18,40,wk); b=lerp(44,76,wk);
+        const w1 = Math.sin(v*72 - t*2.1 + Math.sin(u*14 + t*0.6)*1.5);
+        if (w1 > 0.55) { const c = (w1-0.55)*1.6; r+=16*c; g+=36*c; b+=64*c; }
+        if (Math.sin(v*115 - t*2.9 - u*18) > 0.72) { r+=10; g+=22; b+=38; }
+        const shift = Math.sin(v*68 - t*2.6)*0.018 + Math.cos(v*42 + t*1.8)*0.008;
+        const reflW = 0.036 + wk*0.095, dRefl = Math.abs((u + shift) - moonU);
+        if (dRefl < reflW) {
+          const inten = Math.pow(1 - dRefl/reflW, 1.35)*(0.32 + 0.68*Math.pow(Math.sin(v*130 - t*3.8 + u*35)*0.5+0.5, 1.4));
+          r=lerp(r,224,clamp(inten*0.88,0,0.94)); g=lerp(g,236,clamp(inten*0.88,0,0.94)); b=lerp(b,255,clamp(inten*0.88,0,0.94));
+          if (inten > 0.52) glow = inten*0.68;
+        }
+        if (Math.abs(u - 0.095) < 0.025) {
+          const lf = (1 - Math.abs(u-0.095)/0.025)*(0.35 + 0.35*Math.sin(t*2.2 + v*80))*(1 - wk*0.6);
+          r+=150*lf; g+=115*lf; b+=55*lf;
+        }
+        const foamD = shore - v;
+        if (foamD < 0.022) {
+          const fl = Math.pow(1 - foamD/0.022, 1.2)*(0.6 + 0.4*Math.sin(u*55 + t*2.3)*Math.cos(u*23 - t*1.4));
+          r=lerp(r,185,fl*0.85); g=lerp(g,234,fl*0.88); b=lerp(b,252,fl*0.92); glow=Math.max(glow, fl*0.52);
+        }
+      } else {
+        const sk = (v - shore)/Math.max(0.01, 1 - shore), wet = smoothstep(0, 0.24, sk);
+        if (wet < 1) {
+          r=lerp(18,32,wet); g=lerp(28,28,wet); b=lerp(52,44,wet);
+          const mr = Math.max(0, 1 - Math.abs(u - moonU)/0.16)*(1 - wet);
+          r+=65*mr; g+=85*mr; b+=120*mr;
+        } else { const f = clamp((sk-0.24)/0.76,0,1); r=lerp(32,16,f); g=lerp(28,14,f); b=lerp(44,24,f); }
+        const gr = (hash2(gx*1.3, gy*1.3) - 0.5)*9; r+=gr; g+=gr; b+=gr;
+      }
+
+      const [ou, ov] = SCENES[0].objNorm;
+      const rx = gx - Math.round(ou*COLS) + 6, ry = gy - Math.round(ov*ROWS) + 5;
+      const sd = Math.hypot((u - ou)*aspect, v - ov);
+      if (sd < 0.095) {
+        const halo = Math.pow(1 - sd/0.095, 2.2)*(hoverObj ? 0.85 : 0.36*(0.40 + 0.60*Math.pow(0.5+0.5*Math.sin(t*2.3),2)));
+        r+=255*halo; g+=185*halo; b+=225*halo; glow=Math.max(glow, halo*0.55);
+      }
+      if (ry >= 0 && ry < SHELL_SPRITE.length && rx >= 0 && rx < SHELL_SPRITE[0].length) {
+        const ch = SHELL_SPRITE[ry][rx];
+        if (ch !== ".") {
+          const pulse = 0.5 + 0.5*Math.sin(t*2.6 + rx*0.3), hb = hoverObj ? 26 : 0;
+          if (ch==="C") { r=255; g=252; b=254; glow=0.95; }
+          else if (ch==="W") { r=255; g=230+18*pulse; b=242+12*pulse; glow=0.78; }
+          else if (ch==="P") { r=238+hb; g=166+hb; b=202+hb; glow=0.45; }
+          else if (ch==="M") { r=198+hb; g=118+hb; b=164+hb; glow=0.25; }
+          else { r=122+hb; g=68+hb; b=104+hb; glow=0.1; }
+        }
+      }
+      out[0]=r; out[1]=g; out[2]=b; out[3]=glow;
+    }
+
+    function sampleForest(gx, gy, t, out) {
+      const u = (gx + 0.5)/COLS, v = (gy + 0.5)/ROWS, aspect = COLS/ROWS;
+      const lakeTop = 0.59, shore = 0.77 + Math.sin(u*4.8 - 0.4)*0.02;
+      const moonU = 0.27, moonV = 0.18, dMoon = Math.hypot((u - moonU)*aspect, v - moonV);
+      let r = 0, g = 0, b = 0, glow = 0;
+
+      if (v < lakeTop) {
+        const k = v / lakeTop;
+        r=lerp(4,15,k); g=lerp(11,38,k); b=lerp(20,48,k);
+        if (u > 0.18 && u < 0.68 && v > 0.12) {
+          const ri = Math.pow(Math.sin(u*14 - v*7 + 1.2)*0.5+0.5, 3)*Math.sin(clamp((u-0.18)/0.50,0,1)*Math.PI)*(1 - k*0.3)*0.16;
+          r+=110*ri; g+=185*ri; b+=185*ri;
+        }
+        if (dMoon < 0.30) { const h = Math.pow(1 - dMoon/0.30, 2.3); r+=75*h; g+=140*h; b+=145*h; glow=Math.max(glow,h*0.4); }
+        if (dMoon < 0.072) { r=232; g=250; b=244; glow=0.85; }
+        const sH = hash2(gx+31, gy+17);
+        if (sH > 0.97 && dMoon > 0.10 && v < 0.40) { const tw=0.4+0.6*Math.sin(t*2+sH*85); r+=185*tw; g+=235*tw; b+=225*tw; if (sH>0.986) glow=tw*0.6; }
+        const farRidge = 0.47 - 0.065*Math.abs(Math.sin(u*26)) - 0.05*Math.cos(u*8);
+        if (v > farRidge) { const fog = smoothstep(farRidge, lakeTop, v)*0.45; r=lerp(9,26,fog); g=lerp(24,58,fog); b=lerp(32,62,fog); glow=0; }
+        if (v > 0.44) { const mf = ((v-0.44)/0.15)*(0.45 + 0.55*Math.sin(u*10 + t*0.24)); r+=24*mf; g+=56*mf; b+=58*mf; }
+        const cc = Math.abs(u - 0.47);
+        if (cc > 0.17) {
+          const sideAmt = clamp((cc-0.17)/0.33, 0, 1);
+          const pc = Math.abs(Math.sin((u + Math.sin(t*0.8 + u*12)*0.004)*58));
+          if (v > 0.54 - Math.pow(sideAmt, 1.15)*(0.42 + 0.11*pc) + Math.sin(v*95 + pc*4)*0.015) { r=5; g=14; b=19; glow=0; }
+        }
+      } else if (v < shore) {
+        const wk = (v - lakeTop)/Math.max(0.01, shore - lakeTop);
+        r=lerp(10,6,wk); g=lerp(28,17,wk); b=lerp(36,25,wk);
+        const rip = Math.sin(v*90 - t*1.6 + u*22)*0.012, dRefl = Math.abs((u + rip) - moonU);
+        if (dRefl < 0.068) {
+          const bi = Math.pow(1 - dRefl/0.068, 1.4)*(0.4 + 0.6*(Math.sin(v*115 - t*2.4)*0.5+0.5));
+          r=lerp(r,192,bi*0.72); g=lerp(g,240,bi*0.76); b=lerp(b,232,bi*0.76); if (bi>0.5) glow=bi*0.45;
+        }
+        const [ou] = SCENES[1].objNorm;
+        const fl = 0.85 + 0.15*Math.sin(t*6.5)*Math.cos(t*3.7), dLR = Math.abs((u + rip*1.2) - (ou - 0.01));
+        if (dLR < 0.075 && v > lakeTop + 0.02) {
+          const li = Math.pow(1 - dLR/0.075, 1.5)*(0.45 + 0.55*(Math.sin(v*125 - t*3.1)*0.5+0.5))*fl;
+          r+=235*li*0.72; g+=155*li*0.72; b+=48*li*0.72; glow=Math.max(glow, li*0.55);
+        }
+      } else {
+        const sk = (v - shore)/Math.max(0.01, 1 - shore);
+        r=lerp(8,4,sk); g=lerp(24,12,sk); b=lerp(22,14,sk);
+        const mh = hash2(gx+5, gy+9);
+        if (mh > 0.86) { r+=8; g+=22; b+=14; }
+        if (mh > 0.992 && sk > 0.25 && sk < 0.7) { r=95; g=235; b=210; glow=0.65; }
+      }
+
+      if (u > 0.68 && u < 0.96 && v > 0.72 && v < 0.75) { const pl = gx%3===0 ? -8 : 0; r=38+pl; g=28+pl; b=24+pl; glow=0; }
+      if ((Math.abs(u-0.71)<0.008 || Math.abs(u-0.83)<0.008) && v >= 0.75 && v < 0.81) { r=24; g=18; b=16; glow=0; }
+
+      for (let i = 0; i < FIREFLIES.length; i++) {
+        const f = FIREFLIES[i];
+        const fd = Math.hypot((u - (f.u0 + Math.sin(t*f.sp+f.ph)*f.rx))*aspect, v - (f.v0 + Math.cos(t*f.sp*0.78+f.ph)*f.ry));
+        const rad = f.near ? 0.028 : 0.019;
+        if (fd < rad) {
+          const bl = 0.30 + 0.70*Math.pow(0.5 + 0.5*Math.sin(t*(1.8+f.sp*2.2)+f.ph), 2);
+          if (fd < rad*0.42) { r=lerp(r,255,bl); g=lerp(g,236,bl); b=lerp(b,128,bl); glow=Math.max(glow, bl*0.95); }
+          else { const h=(1-fd/rad)*bl*0.55; r+=255*h; g+=188*h; b+=56*h; glow=Math.max(glow, h*0.7); }
+        }
+      }
+
+      const [ou, ov] = SCENES[1].objNorm;
+      const rx = gx - Math.round(ou*COLS) + 5, ry = gy - Math.round(ov*ROWS) + 6;
+      const ld = Math.hypot((u - ou)*aspect, v - ov), fl = 0.86 + 0.14*Math.sin(t*6.5)*Math.cos(t*3.7);
+      if (ld < 0.21) { const w = Math.pow(1 - ld/0.21, 2.2)*fl*(hoverObj?0.9:0.55); r+=255*w; g+=172*w; b+=58*w; glow=Math.max(glow, w*0.65); }
+      if (ry >= 0 && ry < LANTERN_SPRITE.length && rx >= 0 && rx < LANTERN_SPRITE[0].length) {
+        const ch = LANTERN_SPRITE[ry][rx];
+        if (ch !== ".") {
+          if (ch==="I") { r=24; g=26; b=36; glow=0; }
+          else if (ch==="B") { r=48; g=35; b=26; glow=0; }
+          else if (ch==="G") { r=255; g=162*fl; b=45; glow=0.75; }
+          else if (ch==="Y") { r=255; g=222*fl; b=108; glow=0.9; }
+          else { r=255; g=252; b=224; glow=1.0; }
+        }
+      }
+      out[0]=r; out[1]=g; out[2]=b; out[3]=glow;
+    }
+
+    function evalAuroraBands(au, av, t, tmp) {
+      const w1 = 0.21 + Math.sin(au*4.8 + t*0.48)*0.062 + Math.cos(au*9.5 - t*0.32)*0.022;
+      const w2 = 0.31 + Math.cos(au*4.1 - t*0.42)*0.055 + Math.sin(au*8.4 + t*0.44)*0.020;
+      const w3 = 0.15 + Math.sin(au*6.2 - t*0.36)*0.04;
+      const r1 = 0.58 + 0.42*Math.sin(au*62 + t*1.4)*Math.cos(au*27 - t*0.8);
+      const r2 = 0.55 + 0.45*Math.cos(au*48 - t*1.1);
+      const c1 = Math.exp(-Math.pow((av-w1)/0.075,2))*r1, c2 = Math.exp(-Math.pow((av-w2)/0.068,2))*r2, c3 = Math.exp(-Math.pow((av-w3)/0.055,2))*r1;
+      let ar=0, ag=0, ab=0;
+      if (c1>0.03) { const g1=clamp((w1-av+0.075)/0.15,0,1); ar+=lerp(24,155,g1)*c1*0.95; ag+=lerp(238,92,g1)*c1*0.95; ab+=lerp(162,245,g1)*c1*0.95; }
+      if (c2>0.03) { const g2=clamp((w2-av+0.068)/0.14,0,1); ar+=lerp(44,238,g2)*c2*0.78; ag+=lerp(212,92,g2)*c2*0.78; ab+=lerp(248,188,g2)*c2*0.78; }
+      if (c3>0.03) { ar+=130*c3*0.55; ag+=75*c3*0.55; ab+=240*c3*0.55; }
+      tmp[0]=ar; tmp[1]=ag; tmp[2]=ab; tmp[3]=Math.max(c1,c2,c3);
+    }
+    const mtnH = x => 0.56 - 0.16*Math.exp(-Math.pow((x-0.18)/0.12,2)) - 0.23*Math.exp(-Math.pow((x-0.49)/0.15,2)) - 0.18*Math.exp(-Math.pow((x-0.78)/0.13,2)) - 0.028*Math.abs(Math.sin(x*24)) - 0.012*Math.sin(x*52);
+
+    function sampleAurora(gx, gy, t, out) {
+      const u = (gx + 0.5)/COLS, v = (gy + 0.5)/ROWS, aspect = COLS/ROWS;
+      const lakeTop = 0.56, shore = 0.76 + Math.sin(u*4.4 + 1.1)*0.02;
+      let r = 0, g = 0, b = 0, glow = 0;
+
+      if (v < lakeTop) {
+        const k = v / lakeTop;
+        r=lerp(4,12,k); g=lerp(6,18,k); b=lerp(18,42,k);
+        const sH = hash2(gx+73, gy+19);
+        if (sH > 0.966 && v < 0.45) { const tw=0.42+0.58*Math.sin(t*2+sH*80); r+=205*tw; g+=230*tw; b+=255*tw; if (sH>0.985) glow=tw*0.65; }
+        evalAuroraBands(u, v, t, aurTmp);
+        r+=aurTmp[0]; g+=aurTmp[1]; b+=aurTmp[2];
+        if (aurTmp[3] > 0.35) glow = Math.max(glow, aurTmp[3]*0.72);
+        const mh = mtnH(u);
+        if (v > mh) {
+          if ((v - mh) < (0.036 + 0.015*Math.sin(u*42))) { r=128+aurTmp[0]*0.28; g=164+aurTmp[1]*0.28; b=208+aurTmp[2]*0.28; glow=0.15; }
+          else { const mk=clamp((v-mh)/0.20,0,1); r=lerp(18,8,mk); g=lerp(24,12,mk); b=lerp(48,26,mk); glow=0; }
+        }
+        if (u > 0.16 && u < 0.205 && v > 0.525 && v < 0.56) {
+          if (v < 0.538 && Math.abs(u - 0.1825) < (v - 0.524)*1.9) { r=135; g=160; b=195; glow=0; }
+          else if (v >= 0.538 && u > 0.167 && u < 0.198) { r=16; g=14; b=24; glow=0; }
+          if (u > 0.177 && u < 0.189 && v > 0.543 && v < 0.554) { r=255; g=196; b=92; glow=0.9; }
+        }
+        if (v < 0.526 && v > 0.44) {
+          const su = 0.193 + Math.sin(v*35 - t*1.8)*0.008 + (0.526 - v)*0.14;
+          if (Math.abs(u - su) < 0.007) { const sf=(1-(0.526-v)/0.086)*0.35; r+=140*sf; g+=155*sf; b+=185*sf; }
+        }
+      } else if (v < shore) {
+        const wk = (v - lakeTop)/Math.max(0.01, shore - lakeTop);
+        const ru = u + Math.sin(v*95 - t*1.9)*0.010, mv = lakeTop - (v - lakeTop)*1.5;
+        r=lerp(9,6,wk); g=lerp(15,10,wk); b=lerp(34,22,wk);
+        evalAuroraBands(ru, clamp(mv, 0.05, 0.53), t, aurTmp);
+        const ra = 0.65*(1 - wk*0.32); r+=aurTmp[0]*ra; g+=aurTmp[1]*ra; b+=aurTmp[2]*ra;
+        if (aurTmp[3] > 0.45) glow = aurTmp[3]*0.42;
+        if (mv > mtnH(ru)) { r*=0.48; g*=0.50; b*=0.58; glow*=0.3; }
+        if (Math.abs(ru - 0.183) < 0.012 && wk < 0.45) {
+          const cf = (1 - wk/0.45)*(0.5 + 0.5*Math.sin(v*140 - t*2.8));
+          r+=220*cf; g+=150*cf; b+=55*cf; glow=Math.max(glow, cf*0.6);
+        }
+      } else {
+        const sk = (v - shore)/Math.max(0.01, 1 - shore);
+        r=lerp(46,18,sk); g=lerp(66,26,sk); b=lerp(104,48,sk);
+        if (hash2(gx+11, gy+43) > 0.94) { const tw=0.5+0.5*Math.sin(t*2.5+gx); r+=110*tw; g+=155*tw; b+=195*tw; }
+      }
+
+      if ((u < 0.11 || u > 0.90) && v > 0.62) {
+        const e = u < 0.11 ? (0.11 - u)/0.11 : (u - 0.90)/0.10;
+        if (v > 0.82 - e*(0.24 + 0.05*Math.sin(u*90))) { r=7; g=11; b=22; glow=0; }
+      }
+      for (let i = 0; i < SNOW.length; i++) {
+        const sn = SNOW[i], sv = (sn.v + t*sn.vy)%0.92, su = (sn.u + Math.sin(t*0.85+sn.ph)*sn.sway + 1)%1;
+        if (Math.abs(u - su) < 0.005 && Math.abs(v - sv) < 0.009) { r+=195; g+=228; b+=255; glow=Math.max(glow, 0.45); }
+      }
+
+      const [ou, ov] = SCENES[2].objNorm;
+      const rx = gx - Math.round(ou*COLS) + 5, ry = gy - Math.round(ov*ROWS) + 5;
+      const cd = Math.hypot((u - ou)*aspect, v - ov);
+      if (cd < 0.125) { const a = Math.pow(1 - cd/0.125, 2.2)*(hoverObj?0.88:0.44*(0.45+0.55*Math.sin(t*2.4))); r+=120*a; g+=235*a; b+=255*a; glow=Math.max(glow, a*0.65); }
+      if (ry >= 0 && ry < STAR_SPRITE.length && rx >= 0 && rx < STAR_SPRITE[0].length) {
+        const ch = STAR_SPRITE[ry][rx];
+        if (ch !== ".") {
+          const p = 0.5 + 0.5*Math.sin(t*2.8);
+          if (ch==="W") { r=248; g=253; b=255; glow=1.0; }
+          else if (ch==="C") { r=lerp(92,210,p); g=lerp(222,250,p); b=255; glow=0.85; }
+          else { r=lerp(164,232,p); g=lerp(128,210,p); b=255; glow=0.8; }
+        }
+      }
+      out[0]=r; out[1]=g; out[2]=b; out[3]=glow;
+    }
+
+    const sampleScene = (idx, gx, gy, t, out) => idx === 0 ? sampleBeach(gx, gy, t, out) : idx === 1 ? sampleForest(gx, gy, t, out) : sampleAurora(gx, gy, t, out);
+
+    function render(now) {
+      requestAnimationFrame(render);
+      const t = now * 0.001;
+      let transProg = 1;
+      if (transitioning) {
+        transProg = (now - transStart) / (TRANS_DUR * 1000);
+        if (transProg >= 1) { transitioning = false; transProg = 1; }
+      }
+      const aspect = COLS / ROWS, waveRadius = transProg * Math.hypot(aspect, 1.0) * 1.12;
+      const transTint = SCENES[prevScene].tint;
+
+      for (let gy = 0; gy < ROWS; gy++) {
+        const v = (gy + 0.5)/ROWS, rowOff = gy * COLS;
+        for (let gx = 0; gx < COLS; gx++) {
+          const idx = (rowOff + gx) * 4;
+          if (!transitioning) {
+            sampleScene(currentScene, gx, gy, t, outA);
+            setPix(idx, outA[0], outA[1], outA[2], outA[3]);
+          } else {
+            const u = (gx + 0.5)/COLS;
+            const d = Math.hypot((u - transOrigin[0])*aspect, v - transOrigin[1]);
+            const local = clamp((waveRadius - (d + (hash2(gx, gy) - 0.5)*0.13)) / 0.22, 0, 1);
+            if (local <= 0) { sampleScene(prevScene, gx, gy, t, outA); setPix(idx, outA[0], outA[1], outA[2], outA[3]); }
+            else if (local >= 1) { sampleScene(currentScene, gx, gy, t, outA); setPix(idx, outA[0], outA[1], outA[2], outA[3]); }
+            else {
+              sampleScene(prevScene, gx, gy, t, outA); sampleScene(currentScene, gx, gy, t, outB);
+              const fl = Math.sin(local * Math.PI);
+              setPix(idx, lerp(outA[0],outB[0],local)+transTint[0]*fl*0.72, lerp(outA[1],outB[1],local)+transTint[1]*fl*0.72, lerp(outA[2],outB[2],local)+transTint[2]*fl*0.72, Math.max(lerp(outA[3],outB[3],local), fl*0.95));
+            }
+          }
+        }
+      }
+
+      pixCtx.putImageData(imgData, 0, 0);
+      ctx.fillStyle = "#030408"; ctx.fillRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(pixCanvas, offsetX, offsetY, drawW, drawH);
+      ctx.drawImage(gridCanvas, 0, 0, W, H);
+
+      glowCtx.putImageData(glowData, 0, 0);
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.imageSmoothingEnabled = true;
+      ctx.filter = `blur(${Math.max(6, Math.round(cellStep * 1.1))}px)`;
+      ctx.globalAlpha = 0.62;
+      ctx.drawImage(glowCanvas, offsetX, offsetY, drawW, drawH);
+      ctx.filter = "none";
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       REPRODUCTOR ESTILO SPOTIFY CON YOUTUBE REAL + CARÁTULAS + CAMBIO POR ESCENA
+       ========================================================================= */
+    const playerWrap = document.getElementById("playerWrap");
+    const queueDrawer = document.getElementById("queueDrawer");
+    const coverImg = document.getElementById("coverImg");
+    const coverFallback = document.getElementById("coverFallback");
+    const trackTitleEl = document.getElementById("trackTitle");
+    const trackArtistEl = document.getElementById("trackArtist");
+    const miniEq = document.getElementById("miniEq");
+    const btnPlay = document.getElementById("btnPlay");
+    const iconPlay = document.getElementById("iconPlay");
+    const iconPause = document.getElementById("iconPause");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnNext = document.getElementById("btnNext");
+    const btnQueue = document.getElementById("btnQueue");
+    const scrubBar = document.getElementById("scrubBar");
+    const scrubFill = document.getElementById("scrubFill");
+    const timeCurEl = document.getElementById("timeCur");
+    const timeTotEl = document.getElementById("timeTot");
+
+    let trackIdx = 0;
+    let isPlaying = false;
+    let ytPlayer = null;
+    let ytReady = false;
+    let ytFailed = false;
+    let pendingPlay = false;
+
+    // Respaldo de sonido ambiental si se abre offline o en un entorno sin YouTube
+    let audioCtx = null, ambientTimer = null, chordStep = 0, fakeSec = 0;
+    const CHORD_SETS = [
+      [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 329.63], [196.00, 246.94, 293.66, 392.00]],
+      [[220.00, 261.63, 329.63, 440.00], [196.00, 246.94, 293.66, 392.00], [174.61, 220.00, 261.63, 349.23], [164.81, 196.00, 246.94, 329.63]],
+      [[293.66, 369.99, 440.00, 554.37], [246.94, 293.66, 369.99, 440.00], [196.00, 246.94, 293.66, 369.99], [220.00, 277.18, 329.63, 440.00]]
+    ];
+
+    function getCurrentList() { return SCENE_PLAYLISTS[currentScene]; }
+    function getCurrentTrack() { return getCurrentList()[trackIdx]; }
+    function getThumbUrl(ytId) { return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`; }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playChimeSound() {
+      try {
+        ensureAudio(); if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = "sine"; o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, now + i * 0.055);
+          g.gain.exponentialRampToValueAtTime(0.038, now + i * 0.055 + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.78);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.82);
+        });
+      } catch (_) {}
+    }
+
+    function playAmbientChord() {
+      if (!audioCtx || !isPlaying) return;
+      const set = CHORD_SETS[getCurrentTrack().chordSet % CHORD_SETS.length];
+      const chord = set[chordStep++ % set.length], now = audioCtx.currentTime;
+      chord.forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = i === 0 ? "triangle" : "sine"; o.frequency.value = f * (i === 0 ? 0.5 : 1);
+        g.gain.setValueAtTime(0.0001, now + i * 0.12);
+        g.gain.exponentialRampToValueAtTime(0.024, now + i * 0.12 + 0.5);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 3.3);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now + i * 0.12); o.stop(now + i * 0.12 + 3.4);
+      });
+    }
+    function startAmbient() { stopAmbient(); ensureAudio(); playAmbientChord(); ambientTimer = setInterval(playAmbientChord, 3200); }
+    function stopAmbient() { if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = null; } }
+
+    // Cargar YouTube IFrame API para reproducir las canciones reales completas
+    const ytScript = document.createElement("script");
+    ytScript.src = "https://www.youtube.com/iframe_api";
+    ytScript.onerror = () => { ytFailed = true; };
+    document.head.appendChild(ytScript);
+
+    window.onYouTubeIframeAPIReady = () => {
+      ytPlayer = new YT.Player("yt-player", {
+        height: "200",
+        width: "200",
+        videoId: getCurrentTrack().youtubeId,
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          playsinline: 1,
+          rel: 0,
+          origin: window.location.origin === "null" ? undefined : window.location.origin
+        },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            if (pendingPlay) {
+              pendingPlay = false;
+              playCurrentTrack();
+            }
+          },
+          onStateChange: e => {
+            if (e.data === 1) { // PLAYING
+              isPlaying = true;
+              stopAmbient();
+              updatePlayerUI();
+            } else if (e.data === 2) { // PAUSED
+              isPlaying = false;
+              updatePlayerUI();
+            } else if (e.data === 0) { // ENDED
+              nextTrack();
+            }
+          },
+          onError: () => {
+            ytFailed = true;
+            if (isPlaying) startAmbient();
+          }
+        }
+      });
+    };
+
+    function renderQueue() {
+      const list = getCurrentList();
+      queueDrawer.innerHTML = list.map((tr, i) => `
+        <div class="queue-item ${i === trackIdx ? "active" : ""}" data-idx="${i}">
+          <div class="q-thumb" style="background:linear-gradient(135deg,${tr.grad[0]},${tr.grad[1]})">
+            <img src="${getThumbUrl(tr.youtubeId)}" alt="" onerror="this.style.display='none'" />
+          </div>
+          <div class="q-meta">
+            <div class="q-title">${tr.title}</div>
+            <div class="q-artist">${tr.artist}</div>
+          </div>
+          <span class="q-dur">${tr.dur}</span>
+        </div>
+      `).join("");
+
+      queueDrawer.querySelectorAll(".queue-item").forEach(el => {
+        el.addEventListener("click", () => {
+          trackIdx = Number(el.dataset.idx);
+          playCurrentTrack();
+        });
+      });
+    }
+
+    function updatePlayerUI() {
+      const sc = SCENES[currentScene];
+      const tr = getCurrentTrack();
+
+      playerWrap.style.setProperty("--accent", sc.accent);
+      playerWrap.style.setProperty("--accent-glow", sc.glow);
+
+      trackTitleEl.textContent = tr.title;
+      trackArtistEl.textContent = tr.artist;
+      timeTotEl.textContent = tr.dur;
+
+      // Carátula real de la canción con respaldo artístico inmediato
+      coverFallback.style.background = `linear-gradient(135deg, ${tr.grad[0]}, ${tr.grad[1]})`;
+      coverFallback.textContent = tr.title.slice(0, 1).toUpperCase();
+      coverImg.style.opacity = "0";
+      coverImg.onload = () => { coverImg.style.opacity = "1"; };
+      coverImg.onerror = () => { coverImg.style.opacity = "0"; };
+      coverImg.src = getThumbUrl(tr.youtubeId);
+
+      iconPlay.style.display = isPlaying ? "none" : "block";
+      iconPause.style.display = isPlaying ? "block" : "none";
+      miniEq.classList.toggle("playing", isPlaying);
+
+      renderQueue();
+    }
+
+    function playCurrentTrack() {
+      const tr = getCurrentTrack();
+      fakeSec = 0;
+      scrubFill.style.width = "0%";
+      timeCurEl.textContent = "0:00";
+      isPlaying = true;
+      ytFailed = false;
+
+      if (ytReady && ytPlayer && ytPlayer.loadVideoById) {
+        stopAmbient();
+        ytPlayer.loadVideoById(tr.youtubeId);
+        ytPlayer.playVideo();
+      } else {
+        pendingPlay = true;
+        startAmbient();
+      }
+      updatePlayerUI();
+    }
+
+    function togglePlay() {
+      if (isPlaying) {
+        isPlaying = false;
+        stopAmbient();
+        if (ytReady && ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
+        updatePlayerUI();
+      } else {
+        if (ytReady && ytPlayer && !ytFailed) {
+          const curId = ytPlayer.getVideoData ? ytPlayer.getVideoData().video_id : "";
+          if (curId !== getCurrentTrack().youtubeId) {
+            playCurrentTrack();
+            return;
+          }
+          isPlaying = true;
+          stopAmbient();
+          ytPlayer.playVideo();
+        } else {
+          isPlaying = true;
+          pendingPlay = !ytReady;
+          startAmbient();
+        }
+        updatePlayerUI();
+      }
+    }
+
+    function nextTrack() {
+      trackIdx = (trackIdx + 1) % getCurrentList().length;
+      if (isPlaying) playCurrentTrack();
+      else {
+        if (ytReady && ytPlayer && ytPlayer.cueVideoById) ytPlayer.cueVideoById(getCurrentTrack().youtubeId);
+        scrubFill.style.width = "0%"; timeCurEl.textContent = "0:00";
+        updatePlayerUI();
+      }
+    }
+
+    function prevTrack() {
+      trackIdx = (trackIdx - 1 + getCurrentList().length) % getCurrentList().length;
+      if (isPlaying) playCurrentTrack();
+      else {
+        if (ytReady && ytPlayer && ytPlayer.cueVideoById) ytPlayer.cueVideoById(getCurrentTrack().youtubeId);
+        scrubFill.style.width = "0%"; timeCurEl.textContent = "0:00";
+        updatePlayerUI();
+      }
+    }
+
+    btnPlay.addEventListener("click", togglePlay);
+    btnNext.addEventListener("click", nextTrack);
+    btnPrev.addEventListener("click", prevTrack);
+    btnQueue.addEventListener("click", () => {
+      const open = queueDrawer.classList.toggle("open");
+      btnQueue.classList.toggle("active", open);
+    });
+
+    // Barra interactiva para adelantar o retroceder en la canción
+    scrubBar.addEventListener("click", e => {
+      const rect = scrubBar.getBoundingClientRect();
+      const ratio = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+      if (ytReady && ytPlayer && ytPlayer.getDuration && !ytFailed) {
+        const dur = ytPlayer.getDuration();
+        if (dur > 0) {
+          ytPlayer.seekTo(dur * ratio, true);
+          scrubFill.style.width = `${ratio * 100}%`;
+          timeCurEl.textContent = formatTime(dur * ratio);
+        }
+      } else {
+        fakeSec = ratio * 210;
+        scrubFill.style.width = `${ratio * 100}%`;
+        timeCurEl.textContent = formatTime(fakeSec);
+      }
+    });
+
+    // Sincronizar barra de progreso cada 300ms
+    setInterval(() => {
+      if (!isPlaying) return;
+      if (ytReady && ytPlayer && ytPlayer.getDuration && !ytFailed) {
+        const dur = ytPlayer.getDuration();
+        const cur = ytPlayer.getCurrentTime();
+        if (dur > 0) {
+          scrubFill.style.width = `${clamp((cur / dur) * 100, 0, 100)}%`;
+          timeCurEl.textContent = formatTime(cur);
+          timeTotEl.textContent = formatTime(dur);
+        }
+      } else {
+        fakeSec = (fakeSec + 0.3) % 210;
+        scrubFill.style.width = `${(fakeSec / 210) * 100}%`;
+        timeCurEl.textContent = formatTime(fakeSec);
+      }
+    }, 300);
+
+    /* =========================================================================
+       INTERACCIÓN CON LA CONCHA, EL FAROL Y LA ESTRELLA
+       ========================================================================= */
+    function getNormPos(clientX, clientY) {
+      return [(clientX - offsetX) / drawW, (clientY - offsetY) / drawH];
+    }
+    const isNearObj = (u, v) => Math.hypot((u - SCENES[currentScene].objNorm[0]) * (COLS / ROWS), v - SCENES[currentScene].objNorm[1]) < SCENES[currentScene].hitR;
+
+    canvas.addEventListener("pointermove", e => {
+      if (transitioning) { hoverObj = false; canvas.style.cursor = "default"; return; }
+      const [u, v] = getNormPos(e.clientX, e.clientY);
+      hoverObj = isNearObj(u, v);
+      canvas.style.cursor = hoverObj ? "pointer" : "default";
+    });
+
+    canvas.addEventListener("pointerdown", e => {
+      if (transitioning) return;
+      const [u, v] = getNormPos(e.clientX, e.clientY);
+      if (isNearObj(u, v)) {
+        prevScene = currentScene;
+        currentScene = (currentScene + 1) % SCENES.length;
+        transOrigin = [...SCENES[prevScene].objNorm];
+        transStart = performance.now();
+        transitioning = true;
+        hoverObj = false;
+        canvas.style.cursor = "default";
+        playChimeSound();
+
+        // Cambiar automáticamente a las 3 canciones del nuevo paisaje / artista
+        trackIdx = 0;
+        if (isPlaying) {
+          playCurrentTrack();
+        } else {
+          if (ytReady && ytPlayer && ytPlayer.cueVideoById) ytPlayer.cueVideoById(getCurrentTrack().youtubeId);
+          scrubFill.style.width = "0%";
+          timeCurEl.textContent = "0:00";
+          updatePlayerUI();
+        }
+      }
+    });
+
+    updatePlayerUI();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
