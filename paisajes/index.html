@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Paisajes Nocturnos</title>
+  <link rel="preconnect" href="https://upload.wikimedia.org" crossorigin />
+  <link rel="preconnect" href="https://incompetech.com" crossorigin />
   <style>
     * {
       box-sizing: border-box;
@@ -32,7 +34,7 @@
     }
 
     /* =====================================================================
-       REPRODUCTOR FLOTANTE MINIMALISTA (MP3 DIRECTO, 0 ANUNCIOS)
+       REPRODUCTOR FLOTANTE MINIMALISTA (CARGA RÁPIDA, 0 ANUNCIOS)
        ===================================================================== */
     .player-wrap {
       position: fixed;
@@ -340,7 +342,8 @@
   </style>
 </head>
 <body>
-  <audio id="audioPlayer" preload="metadata" playsinline></audio>
+  <audio id="audioPlayer" preload="auto" playsinline></audio>
+  <audio id="audioPreload" preload="auto" muted playsinline style="display:none"></audio>
   <canvas id="stage"></canvas>
 
   <!-- Reproductor minimalista sin anuncios -->
@@ -386,93 +389,129 @@
             <div class="scrub-fill" id="scrubFill"><span class="scrub-thumb"></span></div>
           </div>
         </div>
-        <span class="time-lbl right" id="timeTot">4:47</span>
+        <span class="time-lbl right" id="timeTot">4:46</span>
       </div>
     </div>
   </div>
 
   <script>
     /* =========================================================================
-       9 PIEZAS DE PIANO NOCTURNO (DOMINIO PÚBLICO / MUSOPEN — 0 ANUNCIOS)
-       MP3 directos verificados con streaming inmediato en iPhone, Android y PC.
+       12 PIEZAS EMOTIVAS DE PIANO Y ENSUEÑO (4 PAISAJES × 3) — 0 ANUNCIOS
+       Servidores rápidos (Fastly CDN + Incompetech CC-BY) con precarga en segundo plano.
        ========================================================================= */
     const SCENE_PLAYLISTS = [
-      // Paisaje 0: Playa de Noche
+      // Paisaje 0: Playa de Noche (concha perlada luminosa)
       [
         {
           title: "Clair de Lune",
           artist: "Claude Debussy",
-          dur: "4:47",
-          url: "https://archive.org/download/ClaireDeLune_201309/Claire%20de%20lune.mp3",
-          art: { theme: "moon", c1: "#090f26", c2: "#243b6b", accent: "#f8b4d9", accent2: "#dcebff" }
+          dur: "4:46",
+          url: "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg.mp3",
+          fallbackUrl: "https://archive.org/download/ClaireDeLune_201309/Claire%20de%20lune.mp3",
+          art: { theme: "moon", c1: "#090f26", c2: "#243b6b", accent: "#7aefff", accent2: "#f8b4d9" }
         },
         {
-          title: "Nocturne Op. 9 No. 2",
-          artist: "Frédéric Chopin",
-          dur: "4:36",
-          url: "https://archive.org/download/musopen-chopin/Nocturne%20Op.%209%20no.%202%20in%20E%20flat%20major.mp3",
-          art: { theme: "waves", c1: "#0d132b", c2: "#4b2c5e", accent: "#f5b8dc", accent2: "#9ec5ff" }
+          title: "Clean Soul",
+          artist: "Kevin MacLeod",
+          dur: "5:06",
+          url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Clean%20Soul.mp3",
+          fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/8/82/Nocturne_in_E_flat_major%2C_Op._9_no._2.mp3",
+          art: { theme: "waves", c1: "#0d132b", c2: "#4b2c5e", accent: "#f5b8dc", accent2: "#8ae8ff" }
         },
         {
           title: "Gymnopédie No. 1",
           artist: "Erik Satie",
-          dur: "4:03",
-          url: "https://archive.org/download/GymnopedieNo.1/Gymnopedie%20No.1.mp3",
+          dur: "3:07",
+          url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Gymnopedie%20No%201.mp3",
+          fallbackUrl: "https://archive.org/download/Gymnopedie_201309/Gymnop%C3%A9die%20No.%201.mp3",
           art: { theme: "shell", c1: "#0b1630", c2: "#224d6e", accent: "#ffd0e8", accent2: "#8ed8f8" }
         }
       ],
-      // Paisaje 1: Bosque de Luciérnagas
+      // Paisaje 1: Bosque de Luciérnagas (farol cálido en el muelle)
       [
         {
-          title: "Nocturne en Do♯ menor",
-          artist: "Frédéric Chopin",
-          dur: "3:58",
-          url: "https://archive.org/download/musopen-chopin/Nocturne%20B.%2049%20in%20C%20sharp%20minor%20%27Lento%20con%20gran%20espressione%27%20%281%29.mp3",
+          title: "Touching Moments — Melody",
+          artist: "Kevin MacLeod",
+          dur: "2:33",
+          url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Touching%20Moments%20Four%20-%20Melody.mp3",
+          fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/8/82/Nocturne_in_E_flat_major%2C_Op._9_no._2.mp3",
           art: { theme: "lantern", c1: "#06141a", c2: "#163b3e", accent: "#ffd166", accent2: "#7fe0c8" }
         },
         {
-          title: "Arabesque No. 1",
-          artist: "Claude Debussy",
-          dur: "4:24",
-          url: "https://archive.org/download/Arabesque_116/Arabesque.mp3",
+          title: "Avec Soin",
+          artist: "Kevin MacLeod",
+          dur: "2:54",
+          url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Avec%20Soin.mp3",
+          fallbackUrl: "https://archive.org/download/Arabesque_116/Arabesque.mp3",
           art: { theme: "fireflies", c1: "#08171c", c2: "#1e473c", accent: "#ffe082", accent2: "#6ee7b7" }
         },
         {
-          title: "Gymnopédie No. 3",
-          artist: "Erik Satie",
-          dur: "3:09",
-          url: "https://archive.org/download/Gymnopedie_201309/Gymnop%C3%A9die%20No.%203.mp3",
+          title: "Nocturne Op. 9 No. 2",
+          artist: "Frédéric Chopin",
+          dur: "4:31",
+          url: "https://upload.wikimedia.org/wikipedia/commons/8/82/Nocturne_in_E_flat_major%2C_Op._9_no._2.mp3",
+          fallbackUrl: "https://archive.org/download/musopen-chopin/Nocturne%20Op.%209%20no.%202%20in%20E%20flat%20major.mp3",
           art: { theme: "mist", c1: "#07131a", c2: "#243b4a", accent: "#f7c86a", accent2: "#8adbd2" }
         }
       ],
-      // Paisaje 2: Lago de Auroras
+      // Paisaje 2: Lago de Auroras (estrella de cristal)
       [
         {
           title: "Claro de Luna (Adagio)",
           artist: "Ludwig van Beethoven",
           dur: "6:00",
-          url: "https://archive.org/download/SonataNo.14MoonlightOp.27No.2/Sonata%20No.%2014%20Moonlight%20-%20Op.%2027%2C%20No.%202%2C%201st%20movement.mp3",
+          url: "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/eb/Beethoven_Moonlight_1st_movement.ogg/Beethoven_Moonlight_1st_movement.ogg.mp3",
+          fallbackUrl: "https://archive.org/download/SonataNo.14MoonlightOp.27No.2/Sonata%20No.%2014%20Moonlight%20-%20Op.%2027%2C%20No.%202%2C%201st%20movement.mp3",
           art: { theme: "aurora", c1: "#070b1e", c2: "#17325c", accent: "#7aefff", accent2: "#c084fc" }
         },
         {
-          title: "Nocturne Op. 27 No. 2",
-          artist: "Frédéric Chopin",
-          dur: "6:17",
-          url: "https://archive.org/download/musopen-chopin/NocturneOp27No2.mp3",
+          title: "Touching Moments — Higher",
+          artist: "Kevin MacLeod",
+          dur: "2:24",
+          url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Touching%20Moments%20Two%20-%20Higher.mp3",
+          fallbackUrl: "https://archive.org/download/musopen-chopin/NocturneOp27No2.mp3",
           art: { theme: "crystal", c1: "#090e26", c2: "#25295e", accent: "#8bf3ff", accent2: "#6ee7b7" }
         },
         {
-          title: "Nocturne Op. 9 No. 1",
-          artist: "Frédéric Chopin",
-          dur: "5:37",
-          url: "https://archive.org/download/musopen-chopin/NocturneOp.9No.1InBFlatMinor.mp3",
+          title: "Winter Reflections",
+          artist: "Kevin MacLeod",
+          dur: "2:24",
+          url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Winter%20Reflections.mp3",
+          fallbackUrl: "https://archive.org/download/musopen-chopin/NocturneOp.9No.1InBFlatMinor.mp3",
           art: { theme: "peaks", c1: "#0a0c21", c2: "#312459", accent: "#9ae6ff", accent2: "#f0abfc" }
+        }
+      ],
+      // Paisaje 3: Jardín de Cerezos y Farolillos (loto flotante de luz)
+      [
+        {
+          title: "There is Romance",
+          artist: "Kevin MacLeod",
+          dur: "2:52",
+          url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/There%20is%20Romance.mp3",
+          fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg.mp3",
+          art: { theme: "sakura", c1: "#160a1e", c2: "#4b1f48", accent: "#ff9ed2", accent2: "#ffd18c" }
+        },
+        {
+          title: "Memory Lane",
+          artist: "Kevin MacLeod",
+          dur: "2:17",
+          url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Memory%20Lane.mp3",
+          fallbackUrl: "https://archive.org/download/musopen-chopin/Nocturne%20B.%2049%20in%20C%20sharp%20minor%20%27Lento%20con%20gran%20espressione%27%20%281%29.mp3",
+          art: { theme: "lotus", c1: "#12091c", c2: "#3f1c42", accent: "#ffb3de", accent2: "#ffe099" }
+        },
+        {
+          title: "Touching Story",
+          artist: "Kevin MacLeod",
+          dur: "1:49",
+          url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Touching%20Story.mp3",
+          fallbackUrl: "https://upload.wikimedia.org/wikipedia/commons/8/82/Nocturne_in_E_flat_major%2C_Op._9_no._2.mp3",
+          art: { theme: "bridge", c1: "#150b21", c2: "#3a224d", accent: "#ffabd8", accent2: "#ffd580" }
         }
       ]
     ];
 
     /* =========================================================================
-       GENERADOR DE CARÁTULAS NOCTURNAS EN SVG (INSTANTÁNEAS Y A JUEGO)
+       CARÁTULAS NOCTURNAS EN SVG (CARGA EN 0ms Y A JUEGO CON CADA PAISAJE)
        ========================================================================= */
     const coverCache = new Map();
     function makeCoverDataUrl(tr) {
@@ -482,72 +521,84 @@
 
       if (theme === "moon") {
         artSvg = `
-          <circle cx="84" cy="38" r="24" fill="${accent2}" opacity="0.16"/>
-          <circle cx="84" cy="38" r="13" fill="#eef4ff"/>
+          <circle cx="84" cy="36" r="24" fill="${accent}" opacity="0.18"/>
+          <circle cx="84" cy="36" r="13" fill="#eef6ff"/>
           <path d="M0 78 Q30 72 60 78 T120 76 L120 120 L0 120 Z" fill="#09132b" opacity="0.9"/>
-          <rect x="74" y="84" width="20" height="3" rx="1.5" fill="${accent2}" opacity="0.8"/>
-          <rect x="70" y="92" width="28" height="3" rx="1.5" fill="${accent2}" opacity="0.55"/>
-          <rect x="76" y="100" width="16" height="2.5" rx="1.2" fill="${accent}" opacity="0.5"/>
-          <circle cx="24" cy="24" r="1.6" fill="#fff"/><circle cx="44" cy="18" r="1.2" fill="${accent}"/>
-          <circle cx="18" cy="48" r="1.2" fill="#fff" opacity="0.7"/>`;
+          <rect x="74" y="84" width="20" height="3" rx="1.5" fill="${accent}" opacity="0.85"/>
+          <rect x="68" y="92" width="32" height="3" rx="1.5" fill="${accent2}" opacity="0.6"/>
+          <circle cx="24" cy="24" r="1.6" fill="#fff"/><circle cx="44" cy="18" r="1.2" fill="${accent2}"/>`;
       } else if (theme === "waves") {
         artSvg = `
           <circle cx="34" cy="34" r="22" fill="${accent}" opacity="0.18"/>
           <circle cx="34" cy="34" r="10" fill="#fff2fa"/>
-          <path d="M0 72 Q30 62 60 72 T120 72 L120 120 L0 120 Z" fill="${accent2}" opacity="0.16"/>
+          <path d="M0 72 Q30 62 60 72 T120 72 L120 120 L0 120 Z" fill="${accent2}" opacity="0.20"/>
           <path d="M0 84 Q30 74 60 84 T120 84 L120 120 L0 120 Z" fill="${accent}" opacity="0.22"/>
-          <path d="M0 96 Q30 88 60 96 T120 96 L120 120 L0 120 Z" fill="#070b1a" opacity="0.85"/>
-          <circle cx="92" cy="24" r="1.5" fill="#fff"/><circle cx="72" cy="38" r="1.2" fill="${accent2}"/>`;
+          <path d="M0 96 Q30 88 60 96 T120 96 L120 120 L0 120 Z" fill="#070b1a" opacity="0.85"/>`;
       } else if (theme === "shell") {
         artSvg = `
-          <circle cx="60" cy="60" r="34" fill="${accent}" opacity="0.14"/>
-          <path d="M60 32 C78 32 90 48 86 68 L60 86 L34 68 C30 48 42 32 60 32 Z" fill="${accent}" opacity="0.82"/>
-          <path d="M60 34 L60 84 M48 38 L57 82 M72 38 L63 82" stroke="#162344" stroke-width="2" opacity="0.55"/>
-          <circle cx="60" cy="56" r="5" fill="#ffffff"/>
-          <circle cx="22" cy="26" r="1.4" fill="#fff"/><circle cx="98" cy="32" r="1.6" fill="${accent2}"/>`;
+          <circle cx="60" cy="58" r="34" fill="${accent}" opacity="0.16"/>
+          <path d="M60 30 C80 30 94 46 88 68 L60 84 L32 68 C26 46 40 30 60 30 Z" fill="${accent}" opacity="0.86"/>
+          <path d="M60 32 L60 82 M46 36 L56 80 M74 36 L64 80" stroke="#162344" stroke-width="2" opacity="0.45"/>
+          <circle cx="60" cy="60" r="8" fill="#fffef5"/><circle cx="58" cy="57" r="2.5" fill="${accent2}"/>`;
       } else if (theme === "lantern") {
         artSvg = `
           <circle cx="60" cy="58" r="36" fill="${accent}" opacity="0.22"/>
           <rect x="48" y="38" width="24" height="38" rx="6" fill="#0d1820" stroke="${accent}" stroke-width="2.5"/>
           <rect x="53" y="44" width="14" height="26" rx="4" fill="${accent}"/>
           <circle cx="60" cy="57" r="6" fill="#fffbeb"/>
-          <path d="M52 38 Q60 28 68 38" fill="none" stroke="${accent}" stroke-width="2.5"/>
-          <circle cx="26" cy="34" r="2.2" fill="${accent}" opacity="0.85"/>
-          <circle cx="92" cy="44" r="1.8" fill="${accent2}" opacity="0.85"/>`;
+          <path d="M52 38 Q60 28 68 38" fill="none" stroke="${accent}" stroke-width="2.5"/>`;
       } else if (theme === "fireflies") {
         artSvg = `
           <path d="M0 84 L22 50 L44 84 Z M76 86 L98 46 L120 86 Z" fill="#040d12" opacity="0.85"/>
           <rect x="0" y="84" width="120" height="36" fill="#06141a" opacity="0.9"/>
           <circle cx="38" cy="40" r="8" fill="${accent}" opacity="0.22"/><circle cx="38" cy="40" r="2.8" fill="#fffbe6"/>
           <circle cx="64" cy="56" r="10" fill="${accent}" opacity="0.25"/><circle cx="64" cy="56" r="3.2" fill="#fffbe6"/>
-          <circle cx="82" cy="32" r="7" fill="${accent2}" opacity="0.24"/><circle cx="82" cy="32" r="2.4" fill="#e6fff7"/>
-          <circle cx="50" cy="72" r="6" fill="${accent}" opacity="0.22"/><circle cx="50" cy="72" r="2.2" fill="#fffbe6"/>`;
+          <circle cx="82" cy="32" r="7" fill="${accent2}" opacity="0.24"/><circle cx="82" cy="32" r="2.4" fill="#e6fff7"/>`;
       } else if (theme === "mist") {
         artSvg = `
           <circle cx="34" cy="34" r="16" fill="${accent2}" opacity="0.2"/>
           <circle cx="34" cy="34" r="8" fill="#e6fff8"/>
           <rect x="0" y="64" width="120" height="10" rx="5" fill="${accent2}" opacity="0.16"/>
           <rect x="14" y="78" width="106" height="8" rx="4" fill="${accent}" opacity="0.18"/>
-          <rect x="0" y="92" width="120" height="28" fill="#050e14" opacity="0.85"/>
-          <circle cx="86" cy="48" r="2.2" fill="${accent}"/><circle cx="72" cy="30" r="1.5" fill="#fff"/>`;
+          <rect x="0" y="92" width="120" height="28" fill="#050e14" opacity="0.85"/>`;
       } else if (theme === "aurora") {
         artSvg = `
           <path d="M-8 56 Q28 18 62 42 T128 24 L128 60 Q90 78 58 58 T-8 78 Z" fill="${accent}" opacity="0.34"/>
           <path d="M-8 44 Q32 62 66 28 T128 46 L128 68 Q88 52 56 72 T-8 62 Z" fill="${accent2}" opacity="0.28"/>
-          <path d="M0 90 L32 62 L58 84 L88 58 L120 90 L120 120 L0 120 Z" fill="#070d1f"/>
-          <circle cx="24" cy="22" r="1.5" fill="#fff"/><circle cx="96" cy="18" r="1.6" fill="#fff"/>`;
+          <path d="M0 90 L32 62 L58 84 L88 58 L120 90 L120 120 L0 120 Z" fill="#070d1f"/>`;
       } else if (theme === "crystal") {
         artSvg = `
           <circle cx="60" cy="58" r="34" fill="${accent}" opacity="0.18"/>
           <path d="M60 22 L68 50 L96 58 L68 66 L60 94 L52 66 L24 58 L52 50 Z" fill="${accent}" opacity="0.9"/>
-          <path d="M60 34 L64 54 L84 58 L64 62 L60 82 L56 62 L36 58 L56 54 Z" fill="#ffffff"/>
-          <circle cx="24" cy="26" r="1.6" fill="${accent2}"/><circle cx="96" cy="30" r="1.6" fill="#fff"/>`;
-      } else {
+          <path d="M60 34 L64 54 L84 58 L64 62 L60 82 L56 62 L36 58 L56 54 Z" fill="#ffffff"/>`;
+      } else if (theme === "peaks") {
         artSvg = `
           <path d="M-8 38 Q36 14 72 34 T128 20 L128 52 Q82 64 50 48 T-8 58 Z" fill="${accent2}" opacity="0.32"/>
           <path d="M0 94 L38 52 L70 86 L96 60 L120 94 L120 120 L0 120 Z" fill="#090e22"/>
-          <path d="M38 52 L48 64 L38 61 L29 65 Z" fill="${accent}" opacity="0.75"/>
-          <circle cx="20" cy="24" r="1.4" fill="#fff"/><circle cx="82" cy="18" r="1.6" fill="${accent}"/>`;
+          <path d="M38 52 L48 64 L38 61 L29 65 Z" fill="${accent}" opacity="0.75"/>`;
+      } else if (theme === "sakura") {
+        artSvg = `
+          <circle cx="66" cy="40" r="24" fill="${accent2}" opacity="0.2"/>
+          <circle cx="66" cy="40" r="14" fill="#fff0f6"/>
+          <circle cx="24" cy="30" r="16" fill="${accent}" opacity="0.5"/>
+          <circle cx="40" cy="22" r="12" fill="#ffc4e4" opacity="0.65"/>
+          <circle cx="96" cy="64" r="3" fill="${accent}"/><circle cx="34" cy="70" r="2.5" fill="#ffd6ec"/>
+          <rect x="0" y="88" width="120" height="32" fill="#0f0718" opacity="0.88"/>`;
+      } else if (theme === "lotus") {
+        artSvg = `
+          <circle cx="60" cy="64" r="32" fill="${accent}" opacity="0.2"/>
+          <ellipse cx="60" cy="80" rx="34" ry="8" fill="#1e0c2b"/>
+          <path d="M60 38 C70 52 72 68 60 76 C48 68 50 52 60 38 Z" fill="#ffd6ee"/>
+          <path d="M36 56 C48 54 58 64 60 76 C48 76 38 68 36 56 Z" fill="${accent}" opacity="0.88"/>
+          <path d="M84 56 C72 54 62 64 60 76 C72 76 82 68 84 56 Z" fill="${accent}" opacity="0.88"/>
+          <circle cx="60" cy="62" r="6" fill="${accent2}"/>`;
+      } else {
+        artSvg = `
+          <circle cx="80" cy="36" r="18" fill="${accent2}" opacity="0.2"/>
+          <circle cx="80" cy="36" r="10" fill="#fff5e6"/>
+          <path d="M8 86 Q60 56 112 86" fill="none" stroke="#190c26" stroke-width="10"/>
+          <circle cx="36" cy="68" r="4" fill="${accent2}"/><circle cx="84" cy="68" r="4" fill="${accent2}"/>
+          <rect x="0" y="88" width="120" height="32" fill="#0d0718" opacity="0.9"/>`;
       }
 
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
@@ -595,7 +646,7 @@
     const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
     const hash2 = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123; return n - Math.floor(n); };
 
-    let COLS = 138, ROWS = 82, W = 0, H = 0, DPR = 1;
+    let COLS = 144, ROWS = 86, W = 0, H = 0, DPR = 1;
     let cellStep = 10, gap = 2, drawW = 0, drawH = 0, offsetX = 0, offsetY = 0;
     let imgData = null, buf = null, glowData = null, gBuf = null;
 
@@ -616,10 +667,10 @@
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
       const isPortrait = H > W * 1.05;
-      COLS = isPortrait ? 74 : 138;
-      ROWS = isPortrait ? 110 : 82;
+      COLS = isPortrait ? 78 : 144;
+      ROWS = isPortrait ? 116 : 86;
       cellStep = Math.max(W / COLS, H / ROWS);
-      gap = Math.max(1.3, cellStep * 0.22);
+      gap = Math.max(1.25, cellStep * 0.21);
       drawW = COLS * cellStep; drawH = ROWS * cellStep;
       offsetX = (W - drawW) * 0.5; offsetY = (H - drawH) * 0.5;
 
@@ -633,35 +684,116 @@
     resize();
 
     const SCENES = [
-      { id: "beach",  objNorm: [0.24, 0.72], hitR: 0.075, tint: [255, 205, 230], accent: "#f8b4d9", glow: "rgba(248, 180, 217, 0.22)" },
-      { id: "forest", objNorm: [0.76, 0.64], hitR: 0.075, tint: [255, 214, 110], accent: "#ffd166", glow: "rgba(255, 209, 102, 0.22)" },
-      { id: "aurora", objNorm: [0.75, 0.71], hitR: 0.075, tint: [148, 245, 255], accent: "#7aefff", glow: "rgba(122, 239, 255, 0.22)" }
+      { id: "beach",  objNorm: [0.23, 0.72], hitR: 0.085, tint: [150, 235, 255], accent: "#9ae6ff", glow: "rgba(154, 230, 255, 0.22)" },
+      { id: "forest", objNorm: [0.77, 0.63], hitR: 0.085, tint: [255, 214, 110], accent: "#ffd166", glow: "rgba(255, 209, 102, 0.22)" },
+      { id: "aurora", objNorm: [0.76, 0.71], hitR: 0.085, tint: [148, 245, 255], accent: "#7aefff", glow: "rgba(122, 239, 255, 0.22)" },
+      { id: "sakura", objNorm: [0.26, 0.71], hitR: 0.085, tint: [255, 165, 215], accent: "#ff9ed2", glow: "rgba(255, 158, 210, 0.24)" }
     ];
 
+    /* Concha abierta perlada 19×16 con relieves esculpidos y perla luminosa dentro */
     const SHELL_SPRITE = [
-      "....PPPPP....", "..PPWWMWWPP..", ".PWWCMWMCWWP.", "PWWMMCWCMMWWP",
-      "PWMCCWWWMCMWP", "PWWMMWWWMMWWP", ".PWWMPWPMPWP.", "..PPPMWMPPP..",
-      "...DDPPWDD...", "....DDDDD...."
-    ];
-    const LANTERN_SPRITE = [
-      ".....IIIII.", "....I....I.", "...III...B.", "..IIIII..B.", "..IGYGI..B.",
-      "..IYFYI..B.", "..IYFWI..B.", "..IGYGI..B.", "..IIIII..B.", "...III...B.",
-      ".........B.", ".........B.", ".........B.", "........BBB", ".......BBBB"
-    ];
-    const STAR_SPRITE = [
-      ".....W.....", ".....C.....", "....CWC....", "...CVWVC...", "..CCWWWCC..",
-      "WCWWWWWWWCW", "..CCWWWCC..", "...CVWVC...", "....CWC....", ".....C.....", ".....W....."
+      "......OOOOOOO......",
+      "....OORWWWWWROO....",
+      "...ORWIRWRWRIWRO...",
+      "..ORWIRWWRWWRWRO...",
+      ".ORWIRWWWRWWRIWRO..",
+      ".ORIRWWWRWRWWRIRRO.",
+      "ORWIRWROOOOORWRIWRO",
+      "ORIRWROGGGGGORWRIRO",
+      "ORIRROGWWWWWGGORIRO",
+      ".ORIROGWCCWWGGORIO.",
+      ".OORROGWWWWWGGOROO.",
+      "..OORROGGGGGORROO..",
+      "...OORROOOOORROO...",
+      "....OORRRRRRROO....",
+      ".....OORRRRROO.....",
+      ".......OOOOO......."
     ];
 
-    const FIREFLIES = Array.from({ length: 34 }, (_, i) => ({
-      u0: 0.06 + hash2(i, 21.1) * 0.88, v0: 0.22 + hash2(i, 25.3) * 0.56,
-      rx: 0.025 + hash2(i, 29.7) * 0.06, ry: 0.02 + hash2(i, 33.4) * 0.045,
-      sp: 0.30 + hash2(i, 38.2) * 0.55, ph: hash2(i, 41.9) * Math.PI * 2, near: i % 3 === 0
+    /* Farol de latón colgante 15×19 con llama cálida y soporte de madera */
+    const LANTERN_SPRITE = [
+      "......OOOOOOO..",
+      ".....O.......O.",
+      "....OOO.....BB.",
+      "...OOGOO....BB.",
+      "..OOGGGGO...BB.",
+      "..OIGGGIO...BB.",
+      "..OIYFYIO...BB.",
+      "..OIYWWIO...BB.",
+      "..OIYFWIO...BB.",
+      "..OIGYGIO...BB.",
+      "..OOGGGGO...BB.",
+      "...OOOOO....BB.",
+      "....OOO.....BB.",
+      "............BB.",
+      "............BB.",
+      "............BB.",
+      "...........BBBB",
+      "..........BBBBB",
+      ".........BBBBBB"
+    ];
+
+    /* Estrella de cristal polar 15×15 facetada */
+    const STAR_SPRITE = [
+      ".......W.......",
+      ".......C.......",
+      "......CWC......",
+      ".....CVWVC.....",
+      "....CCWWWCC....",
+      "...CVWWWWWVC...",
+      "..CCWWWWWWWCC..",
+      "WCWWWWWWWWWWWCW",
+      "..CCWWWWWWWCC..",
+      "...CVWWWWWVC...",
+      "....CCWWWCC....",
+      ".....CVWVC.....",
+      "......CWC......",
+      ".......C.......",
+      ".......W......."
+    ];
+
+    /* Flor de loto farolillo flotante 19×14 con corazón dorado */
+    const LOTUS_SPRITE = [
+      "........PPP........",
+      ".......PWWWP.......",
+      ".....PPPWWWPPP.....",
+      "...PPWWPPWPPWWPP...",
+      "..PWWPPLGGGLPPWWP..",
+      ".PWWPPLGYYGGLPPWWP.",
+      ".PWPPLGYWWYGGLPPWP.",
+      "..PWPPLGYYGGLPPWP..",
+      "..OPPPPLGGGLPPPPO..",
+      "...OOPPPPPPPPPOO...",
+      "....OOOOOOOOOOO....",
+      "..GGGOOOOOOOOOGGG..",
+      ".GGGGGGGGGGGGGGGGG.",
+      "...GGGGGGGGGGGGG..."
+    ];
+
+    const FIREFLIES = Array.from({ length: 48 }, (_, i) => ({
+      u0: 0.05 + hash2(i, 21.1) * 0.90, v0: 0.18 + hash2(i, 25.3) * 0.62,
+      rx: 0.024 + hash2(i, 29.7) * 0.065, ry: 0.018 + hash2(i, 33.4) * 0.048,
+      sp: 0.28 + hash2(i, 38.2) * 0.58, ph: hash2(i, 41.9) * Math.PI * 2,
+      near: i % 3 === 0, aqua: i % 5 === 0
     }));
-    const SNOW = Array.from({ length: 52 }, (_, i) => ({
+    const SNOW = Array.from({ length: 64 }, (_, i) => ({
       u: hash2(i, 51.3), v: hash2(i, 56.8),
-      vy: 0.032 + hash2(i, 62.1) * 0.048, sway: 0.012 + hash2(i, 66.4) * 0.02, ph: hash2(i, 71.2) * Math.PI * 2
+      vy: 0.026 + hash2(i, 62.1) * 0.052, sway: 0.012 + hash2(i, 66.4) * 0.024,
+      ph: hash2(i, 71.2) * Math.PI * 2, big: i % 4 === 0
     }));
+    const PETALS = Array.from({ length: 58 }, (_, i) => ({
+      u: hash2(i, 81.4), v: hash2(i, 86.2),
+      vx: -0.022 - hash2(i, 91.5) * 0.028, vy: 0.024 + hash2(i, 95.8) * 0.036,
+      sway: 0.016 + hash2(i, 99.1) * 0.024, ph: hash2(i, 103.7) * Math.PI * 2,
+      bright: i % 3 === 0
+    }));
+    const FLOAT_LANTERNS = [
+      { u0: 0.44, v0: 0.66, sp: 0.008, ph: 0.4, s: 1.0 },
+      { u0: 0.62, v0: 0.63, sp: 0.006, ph: 1.9, s: 0.85 },
+      { u0: 0.78, v0: 0.69, sp: 0.009, ph: 3.1, s: 1.05 },
+      { u0: 0.53, v0: 0.74, sp: 0.007, ph: 4.6, s: 1.15 },
+      { u0: 0.86, v0: 0.61, sp: 0.005, ph: 5.5, s: 0.75 }
+    ];
 
     let currentScene = 0, prevScene = 0, transitioning = false, transStart = 0, transOrigin = [0.5, 0.5];
     const TRANS_DUR = 1.45;
@@ -682,214 +814,329 @@
       }
     }
 
+    /* =========================================================================
+       PAISAJE 0: PLAYA DE NOCHE (BIOLUMINISCENCIA, FARO, VELERO, CONCHA PERLADA)
+       ========================================================================= */
     function sampleBeach(gx, gy, t, out) {
       const u = (gx + 0.5) / COLS, v = (gy + 0.5) / ROWS, aspect = COLS / ROWS;
-      const horizon = 0.47;
-      const shore = 0.65 + Math.sin(u*4.4 + 0.7)*0.022 + u*0.026 + Math.sin(t*1.05 - u*3.8)*0.014 + Math.sin(t*1.9 + u*7)*0.004;
-      const moonU = 0.73, moonV = 0.20;
+      const horizon = 0.46;
+      const shore = 0.65 + Math.sin(u*4.2 + 0.7)*0.022 + u*0.025 + Math.sin(t*1.05 - u*3.8)*0.014 + Math.sin(t*1.9 + u*7)*0.004;
+      const moonU = 0.74, moonV = 0.19;
       const dxM = (u - moonU)*aspect, dyM = v - moonV, distMoon = Math.hypot(dxM, dyM);
       let r = 0, g = 0, b = 0, glow = 0;
 
       if (v < horizon) {
         const k = v / horizon;
-        if (k < 0.58) { const f = k/0.58; r = lerp(5,14,f); g = lerp(7,20,f); b = lerp(20,48,f); }
-        else { const f = (k-0.58)/0.42; r = lerp(14,38,f); g = lerp(20,36,f); b = lerp(48,76,f); }
+        if (k < 0.55) { const f = k/0.55; r = lerp(5, 18, f); g = lerp(7, 20, f); b = lerp(24, 58, f); }
+        else { const f = (k-0.55)/0.45; r = lerp(18, 48, f); g = lerp(20, 38, f); b = lerp(58, 90, f); }
 
-        const mwD = Math.abs((u*0.85 + v*1.15) - 0.48);
-        if (mwD < 0.16 && v < 0.40) { const mw = Math.pow(1 - mwD/0.16, 2)*(0.55 + 0.45*Math.sin(u*26 - v*18)); r+=16*mw; g+=20*mw; b+=40*mw; }
+        // Vía Láctea diagonal más rica (polvo estelar azul-violeta)
+        const mwD = Math.abs((u*0.82 + v*1.18) - 0.50);
+        if (mwD < 0.19 && v < 0.42) {
+          const mw = Math.pow(1 - mwD/0.19, 1.9) * (0.55 + 0.45*Math.sin(u*24 - v*20 + Math.cos(u*9)*1.4));
+          r += 26*mw; g += 24*mw; b += 64*mw;
+          if (hash2(gx+13, gy+7) > 0.92) { r += 48*mw; g += 56*mw; b += 95*mw; }
+        }
+
+        // Estrellas centelleantes
         const sH = hash2(gx, gy);
-        if (sH > 0.968 && distMoon > 0.11 && v < 0.44) {
-          const tw = 0.4 + 0.6*Math.sin(t*(1.4 + (sH*50)%2.4) + sH*100), warm = sH > 0.988;
-          r+=(warm?245:190)*tw; g+=(warm?215:215)*tw; b+=(warm?175:255)*tw;
-          if (sH > 0.985) glow = tw * 0.72;
+        if (sH > 0.964 && distMoon > 0.115 && v < 0.44) {
+          const tw = 0.35 + 0.65*Math.sin(t*(1.5 + (sH*50)%2.6) + sH*100);
+          const warm = sH > 0.988, cyan = sH > 0.976 && sH <= 0.988;
+          r += (warm ? 255 : cyan ? 175 : 210)*tw;
+          g += (warm ? 220 : cyan ? 238 : 224)*tw;
+          b += (warm ? 175 : 255)*tw;
+          if (sH > 0.984) glow = tw * 0.78;
         }
-        const sc = t % 9.2;
-        if (sc < 0.9) {
-          const p = sc/0.9, du = (u-(0.22+p*0.34))*aspect, dv = v-(0.07+p*0.14);
+
+        // Estrellas fugaces más frecuentes y vistosas
+        const sc = t % 5.8;
+        if (sc < 0.85) {
+          const p = sc/0.85, du = (u - (0.18 + p*0.38))*aspect, dv = v - (0.06 + p*0.16);
           const along = -(du*0.92 + dv*0.39), perp = Math.abs(-du*0.39 + dv*0.92);
-          if (along >= 0 && along < 0.12 && perp < 0.011) { const fade = (1 - along/0.12)*Math.sin(p*Math.PI); r+=235*fade; g+=242*fade; b+=255*fade; glow=Math.max(glow,fade*0.95); }
-        }
-        const c1 = Math.sin(u*6.5 + t*0.025 + Math.sin(v*18)*0.6)*Math.cos(u*3.8 - t*0.018);
-        if (c1 > 0.32 && v > 0.12 && v < 0.43) {
-          const cd = clamp((c1-0.32)*1.4,0,1)*(0.65 + 0.35*Math.sin(u*12 - t*0.032 + v*9)), ml = Math.exp(-distMoon*2.8);
-          r=lerp(r,22+95*ml,cd*0.65); g=lerp(g,28+105*ml,cd*0.65); b=lerp(b,54+125*ml,cd*0.65);
-        }
-        if (distMoon < 0.34) { const h = Math.pow(1 - distMoon/0.34, 2.4); r+=82*h; g+=102*h; b+=150*h; glow=Math.max(glow,h*0.45); }
-        if (distMoon < 0.088) {
-          const es = smoothstep(0.088, 0.045, distMoon), cr = (Math.sin(dxM*55+dyM*30)*Math.cos(dyM*48-dxM*25) > 0.35) ? -22 : 0;
-          r=228+24*es+cr; g=226+22*es+cr; b=212+24*es+cr; glow=0.85;
-        }
-        const lhU = 0.095, lhV = horizon - 0.118, beamAng = Math.sin(t*0.55)*0.28 - 0.14;
-        const bu = (u - lhU)*aspect, bv = v - lhV;
-        if (bu > 0 && bu < 0.72) {
-          const da = Math.abs(Math.atan2(bv, bu) - beamAng), cone = 0.045 + bu*0.08;
-          if (da < cone) { const bi = (1 - da/cone)*Math.pow(1 - bu/0.72, 1.5)*0.38; r+=255*bi; g+=224*bi; b+=155*bi; glow=Math.max(glow,bi*0.75); }
-        }
-        const cliff1 = horizon - (0.092*Math.exp(-Math.pow((u-0.08)/0.11,2)) + 0.042*Math.exp(-Math.pow((u-0.20)/0.08,2)));
-        const cliffFar = horizon - 0.038*Math.exp(-Math.pow((u-0.88)/0.14,2));
-        if (v > cliffFar) { r=12; g=16; b=34; glow=0; }
-        if (v > cliff1)   { r=7; g=10; b=22; glow=0; }
-        if (Math.abs(u - lhU) < 0.011 && v > lhV + 0.008 && v < cliff1 + 0.01) { r=16; g=18; b=34; glow=0; }
-        if (Math.hypot((u - lhU)*aspect, v - lhV) < 0.015) { const p = 0.65+0.35*Math.sin(t*2.2); r=255; g=224*p+25; b=135*p; glow=0.95; }
-        const trunkV = v - (cliff1 - 0.078);
-        if (trunkV > 0 && trunkV < 0.095) {
-          const trunkU = 0.175 - Math.pow(trunkV*8, 1.4)*0.018 + Math.sin(t*1.1)*0.002*(1 - trunkV/0.095);
-          if (Math.abs(u - trunkU) < 0.0065) { r=6; g=9; b=20; glow=0; }
-        }
-        const pu = (u - (0.175 + Math.sin(t*1.1)*0.002))*aspect, pv = v - (cliff1 - 0.078);
-        if (Math.hypot(pu, pv) < 0.075) {
-          for (let f = -2; f <= 2; f++) {
-            const side = f === 0 ? 1 : Math.sign(f), droop = 0.02 + Math.abs(f)*0.016;
-            const leafY = -0.018 + pu*pu*(6.5+Math.abs(f)*2.5) - Math.abs(pu)*(0.25+droop*2);
-            if (pu*side >= -0.008 && Math.abs(pu) < 0.068 && Math.abs(pv - leafY) < 0.008) { r=6; g=9; b=20; glow=0; }
+          if (along >= 0 && along < 0.14 && perp < 0.011) {
+            const fade = (1 - along/0.14)*Math.sin(p*Math.PI);
+            r += 240*fade; g += 248*fade; b += 255*fade; glow = Math.max(glow, fade*0.98);
           }
+        }
+
+        // Nubes nocturnas plateadas por la luna
+        const c1 = Math.sin(u*6.2 + t*0.025 + Math.sin(v*17)*0.65)*Math.cos(u*3.6 - t*0.018);
+        if (c1 > 0.30 && v > 0.11 && v < 0.43) {
+          const cd = clamp((c1-0.30)*1.45, 0, 1)*(0.65 + 0.35*Math.sin(u*12 - t*0.032 + v*9));
+          const ml = Math.exp(-distMoon*2.5);
+          r = lerp(r, 24 + 108*ml, cd*0.66); g = lerp(g, 30 + 118*ml, cd*0.66); b = lerp(b, 60 + 140*ml, cd*0.66);
+        }
+
+        // Luna grande con halo y cráteres
+        if (distMoon < 0.38) { const h = Math.pow(1 - distMoon/0.38, 2.3); r += 90*h; g += 116*h; b += 172*h; glow = Math.max(glow, h*0.52); }
+        if (distMoon < 0.095) {
+          const es = smoothstep(0.095, 0.045, distMoon);
+          const cr = (Math.sin(dxM*52+dyM*28)*Math.cos(dyM*46-dxM*24) > 0.32) ? -24 : 0;
+          r = 232 + 22*es + cr; g = 234 + 20*es + cr; b = 224 + 24*es + cr; glow = 0.90;
+        }
+
+        // Haz de luz dorado del faro barriendo el cielo
+        const lhU = 0.095, lhV = horizon - 0.125, beamAng = Math.sin(t*0.52)*0.26 - 0.12;
+        const bu = (u - lhU)*aspect, bv = v - lhV;
+        if (bu > 0 && bu < 0.78) {
+          const da = Math.abs(Math.atan2(bv, bu) - beamAng), cone = 0.045 + bu*0.085;
+          if (da < cone) {
+            const bi = (1 - da/cone)*Math.pow(1 - bu/0.78, 1.45)*0.42;
+            r += 255*bi; g += 224*bi; b += 150*bi; glow = Math.max(glow, bi*0.80);
+          }
+        }
+
+        // Acantilados, faro con rayas y palmeras balanceándose
+        const cliff1 = horizon - (0.092*Math.exp(-Math.pow((u-0.08)/0.11,2)) + 0.045*Math.exp(-Math.pow((u-0.21)/0.08,2)));
+        const cliffFar = horizon - 0.042*Math.exp(-Math.pow((u-0.89)/0.14,2));
+        if (v > cliffFar) { r = 12; g = 16; b = 36; glow = 0; }
+        if (v > cliff1)   { r = 7; g = 10; b = 24; glow = 0; }
+        if (Math.abs(u - lhU) < 0.011 && v > lhV + 0.008 && v < cliff1 + 0.01) {
+          const stripe = Math.floor((v - lhV) * 65) % 2 === 0;
+          r = stripe ? 52 : 20; g = stripe ? 28 : 24; b = stripe ? 44 : 42; glow = 0;
+        }
+        if (Math.hypot((u - lhU)*aspect, v - lhV) < 0.016) {
+          const p = 0.68 + 0.32*Math.sin(t*2.4); r = 255; g = 228*p+22; b = 138*p; glow = 0.98;
+        }
+
+        // Palmera balanceándose
+        const sway = Math.sin(t*1.15)*0.0025;
+        const trunkV = v - (cliff1 - 0.082);
+        if (trunkV > 0 && trunkV < 0.098) {
+          const trunkU = 0.178 - Math.pow(trunkV*8, 1.38)*0.018 + sway*(1 - trunkV/0.098);
+          if (Math.abs(u - trunkU) < 0.0068) { r = 6; g = 9; b = 22; glow = 0; }
+        }
+        const pu = (u - (0.178 + sway))*aspect, pv = v - (cliff1 - 0.082);
+        if (Math.hypot(pu, pv) < 0.082) {
+          for (let f = -2; f <= 2; f++) {
+            const side = f === 0 ? 1 : Math.sign(f), droop = 0.018 + Math.abs(f)*0.017;
+            const leafY = -0.02 + pu*pu*(6.2 + Math.abs(f)*2.4) - Math.abs(pu)*(0.26 + droop*2);
+            if (pu*side >= -0.008 && Math.abs(pu) < 0.075 && Math.abs(pv - leafY) < 0.0085) { r = 6; g = 9; b = 22; glow = 0; }
+          }
+        }
+
+        // Velero lejano con lucecita cálida en el horizonte
+        const boatU = 0.44 + Math.sin(t*0.12)*0.03;
+        if (v > horizon - 0.048 && v < horizon && Math.abs(u - boatU) < 0.024) {
+          if (v > horizon - 0.012 && Math.abs(u - boatU) < 0.018) { r = 10; g = 13; b = 26; glow = 0; }
+          else if (u > boatU - 0.002 && u < boatU + 0.016 && (v - (horizon - 0.045)) > (u - boatU)*1.8) { r = 34; g = 46; b = 78; glow = 0; }
+          if (Math.hypot((u - (boatU + 0.005))*aspect, v - (horizon - 0.014)) < 0.008) { r = 255; g = 205; b = 115; glow = 0.85; }
         }
       } else if (v < shore) {
         const wk = (v - horizon)/Math.max(0.01, shore - horizon);
-        r=lerp(10,16,wk); g=lerp(18,40,wk); b=lerp(44,76,wk);
+        r = lerp(9, 15, wk); g = lerp(18, 46, wk); b = lerp(46, 86, wk);
         const w1 = Math.sin(v*72 - t*2.1 + Math.sin(u*14 + t*0.6)*1.5);
-        if (w1 > 0.55) { const c = (w1-0.55)*1.6; r+=16*c; g+=36*c; b+=64*c; }
-        if (Math.sin(v*115 - t*2.9 - u*18) > 0.72) { r+=10; g+=22; b+=38; }
+        if (w1 > 0.52) { const c = (w1-0.52)*1.65; r += 14*c; g += 44*c; b += 74*c; }
+        if (Math.sin(v*118 - t*2.9 - u*18) > 0.70) { r += 10; g += 28; b += 46; }
+
+        // Reflejo plateado de la luna sobre el mar
         const shift = Math.sin(v*68 - t*2.6)*0.018 + Math.cos(v*42 + t*1.8)*0.008;
-        const reflW = 0.036 + wk*0.095, dRefl = Math.abs((u + shift) - moonU);
+        const reflW = 0.038 + wk*0.105, dRefl = Math.abs((u + shift) - moonU);
         if (dRefl < reflW) {
-          const inten = Math.pow(1 - dRefl/reflW, 1.35)*(0.32 + 0.68*Math.pow(Math.sin(v*130 - t*3.8 + u*35)*0.5+0.5, 1.4));
-          r=lerp(r,224,clamp(inten*0.88,0,0.94)); g=lerp(g,236,clamp(inten*0.88,0,0.94)); b=lerp(b,255,clamp(inten*0.88,0,0.94));
-          if (inten > 0.52) glow = inten*0.68;
+          const inten = Math.pow(1 - dRefl/reflW, 1.32)*(0.34 + 0.66*Math.pow(Math.sin(v*132 - t*3.8 + u*35)*0.5+0.5, 1.4));
+          r = lerp(r, 226, clamp(inten*0.9, 0, 0.95)); g = lerp(g, 240, clamp(inten*0.9, 0, 0.95)); b = lerp(b, 255, clamp(inten*0.9, 0, 0.95));
+          if (inten > 0.50) glow = inten*0.72;
         }
-        if (Math.abs(u - 0.095) < 0.025) {
-          const lf = (1 - Math.abs(u-0.095)/0.025)*(0.35 + 0.35*Math.sin(t*2.2 + v*80))*(1 - wk*0.6);
-          r+=150*lf; g+=115*lf; b+=55*lf;
+
+        // Reflejo dorado del faro
+        if (Math.abs(u - 0.095) < 0.026) {
+          const lf = (1 - Math.abs(u-0.095)/0.026)*(0.35 + 0.35*Math.sin(t*2.2 + v*80))*(1 - wk*0.6);
+          r += 165*lf; g += 125*lf; b += 58*lf;
         }
+
+        // ¡Espuma bioluminiscente azul-turquesa brillante en la orilla!
         const foamD = shore - v;
-        if (foamD < 0.022) {
-          const fl = Math.pow(1 - foamD/0.022, 1.2)*(0.6 + 0.4*Math.sin(u*55 + t*2.3)*Math.cos(u*23 - t*1.4));
-          r=lerp(r,185,fl*0.85); g=lerp(g,234,fl*0.88); b=lerp(b,252,fl*0.92); glow=Math.max(glow, fl*0.52);
+        if (foamD < 0.028) {
+          const fl = Math.pow(1 - foamD/0.028, 1.15)*(0.58 + 0.42*Math.sin(u*52 + t*2.4)*Math.cos(u*23 - t*1.5));
+          r = lerp(r, 105, fl*0.88); g = lerp(g, 242, fl*0.92); b = lerp(b, 255, fl*0.96);
+          glow = Math.max(glow, fl*0.86);
         }
       } else {
-        const sk = (v - shore)/Math.max(0.01, 1 - shore), wet = smoothstep(0, 0.24, sk);
+        const sk = (v - shore)/Math.max(0.01, 1 - shore), wet = smoothstep(0, 0.28, sk);
         if (wet < 1) {
-          r=lerp(18,32,wet); g=lerp(28,28,wet); b=lerp(52,44,wet);
-          const mr = Math.max(0, 1 - Math.abs(u - moonU)/0.16)*(1 - wet);
-          r+=65*mr; g+=85*mr; b+=120*mr;
-        } else { const f = clamp((sk-0.24)/0.76,0,1); r=lerp(32,16,f); g=lerp(28,14,f); b=lerp(44,24,f); }
-        const gr = (hash2(gx*1.3, gy*1.3) - 0.5)*9; r+=gr; g+=gr; b+=gr;
+          r = lerp(16, 30, wet); g = lerp(34, 28, wet); b = lerp(64, 46, wet);
+          const mr = Math.max(0, 1 - Math.abs(u - moonU)/0.18)*(1 - wet);
+          r += 68*mr; g += 94*mr; b += 134*mr;
+          // Destellos bioluminiscentes en la arena mojada
+          const bh = hash2(gx*1.7, gy*1.7);
+          if (bh > 0.972) {
+            const bp = (0.4 + 0.6*Math.sin(t*3.2 + bh*80))*(1 - wet);
+            r += 55*bp; g += 220*bp; b += 255*bp; glow = Math.max(glow, bp*0.8);
+          }
+        } else {
+          const f = clamp((sk-0.28)/0.72, 0, 1);
+          r = lerp(30, 14, f); g = lerp(28, 13, f); b = lerp(46, 24, f);
+        }
+        const gr = (hash2(gx*1.3, gy*1.3) - 0.5)*8; r += gr; g += gr; b += gr;
       }
 
+      // Concha abierta perlada 19×16 con perla luminosa y chispas mágicas
       const [ou, ov] = SCENES[0].objNorm;
-      const rx = gx - Math.round(ou*COLS) + 6, ry = gy - Math.round(ov*ROWS) + 5;
+      const rx = gx - Math.round(ou*COLS) + 9, ry = gy - Math.round(ov*ROWS) + 8;
       const sd = Math.hypot((u - ou)*aspect, v - ov);
-      if (sd < 0.095) {
-        const halo = Math.pow(1 - sd/0.095, 2.2)*(hoverObj ? 0.85 : 0.36*(0.40 + 0.60*Math.pow(0.5+0.5*Math.sin(t*2.3),2)));
-        r+=255*halo; g+=185*halo; b+=225*halo; glow=Math.max(glow, halo*0.55);
+      if (sd < 0.125) {
+        const halo = Math.pow(1 - sd/0.125, 2.1)*(hoverObj ? 0.95 : 0.46*(0.45 + 0.55*Math.pow(0.5+0.5*Math.sin(t*2.2), 2)));
+        r += 140*halo; g += 225*halo; b += 255*halo; glow = Math.max(glow, halo*0.65);
+      }
+      // Chispas flotantes alrededor de la concha
+      for (let sp = 0; sp < 4; sp++) {
+        const ang = t*(1.1 + sp*0.25) + sp*1.57;
+        const su = ou + Math.cos(ang)*0.048/aspect, sv = ov - 0.015 + Math.sin(ang)*0.036;
+        if (Math.hypot((u - su)*aspect, v - sv) < 0.008) {
+          const bSp = 0.5 + 0.5*Math.sin(t*4 + sp*2);
+          r = lerp(r, 255, bSp); g = lerp(g, 244, bSp); b = lerp(b, 255, bSp); glow = Math.max(glow, bSp*0.95);
+        }
       }
       if (ry >= 0 && ry < SHELL_SPRITE.length && rx >= 0 && rx < SHELL_SPRITE[0].length) {
         const ch = SHELL_SPRITE[ry][rx];
         if (ch !== ".") {
-          const pulse = 0.5 + 0.5*Math.sin(t*2.6 + rx*0.3), hb = hoverObj ? 26 : 0;
-          if (ch==="C") { r=255; g=252; b=254; glow=0.95; }
-          else if (ch==="W") { r=255; g=230+18*pulse; b=242+12*pulse; glow=0.78; }
-          else if (ch==="P") { r=238+hb; g=166+hb; b=202+hb; glow=0.45; }
-          else if (ch==="M") { r=198+hb; g=118+hb; b=164+hb; glow=0.25; }
-          else { r=122+hb; g=68+hb; b=104+hb; glow=0.1; }
+          const pulse = 0.5 + 0.5*Math.sin(t*2.8 + rx*0.25), hb = hoverObj ? 24 : 0;
+          if (ch === "O")      { r = 24; g = 20; b = 42; glow = 0; }
+          else if (ch === "R") { r = 216+hb; g = 148+hb; b = 188+hb; glow = 0.35; }
+          else if (ch === "I") { r = 138+hb; g = 218+hb; b = 244+hb; glow = 0.55; }
+          else if (ch === "G") { r = 255; g = 224+16*pulse; b = 178+24*pulse; glow = 0.78; }
+          else if (ch === "C") { r = 255; g = 255; b = 255; glow = 1.0; }
+          else                 { r = 252; g = 240+10*pulse; b = 248; glow = 0.85; }
         }
       }
       out[0]=r; out[1]=g; out[2]=b; out[3]=glow;
     }
 
+    /* =========================================================================
+       PAISAJE 1: BOSQUE DE LUCIÉRNAGAS (RAYOS DE LUNA, SETAS LUMINOSAS, FAROL)
+       ========================================================================= */
     function sampleForest(gx, gy, t, out) {
       const u = (gx + 0.5)/COLS, v = (gy + 0.5)/ROWS, aspect = COLS/ROWS;
-      const lakeTop = 0.59, shore = 0.77 + Math.sin(u*4.8 - 0.4)*0.02;
-      const moonU = 0.27, moonV = 0.18, dMoon = Math.hypot((u - moonU)*aspect, v - moonV);
+      const lakeTop = 0.58, shore = 0.77 + Math.sin(u*4.8 - 0.4)*0.02;
+      const moonU = 0.27, moonV = 0.17, dMoon = Math.hypot((u - moonU)*aspect, v - moonV);
       let r = 0, g = 0, b = 0, glow = 0;
 
       if (v < lakeTop) {
         const k = v / lakeTop;
-        r=lerp(4,15,k); g=lerp(11,38,k); b=lerp(20,48,k);
-        if (u > 0.18 && u < 0.68 && v > 0.12) {
-          const ri = Math.pow(Math.sin(u*14 - v*7 + 1.2)*0.5+0.5, 3)*Math.sin(clamp((u-0.18)/0.50,0,1)*Math.PI)*(1 - k*0.3)*0.16;
-          r+=110*ri; g+=185*ri; b+=185*ri;
+        r = lerp(4, 16, k); g = lerp(12, 44, k); b = lerp(22, 54, k);
+        // Rayos de luna diagonales entre los árboles
+        if (u > 0.16 && u < 0.72 && v > 0.10) {
+          const ri = Math.pow(Math.sin(u*14 - v*7 + 1.2)*0.5+0.5, 3)*Math.sin(clamp((u-0.16)/0.56,0,1)*Math.PI)*(1 - k*0.25)*0.22;
+          r += 120*ri; g += 210*ri; b += 205*ri; glow = Math.max(glow, ri*0.4);
         }
-        if (dMoon < 0.30) { const h = Math.pow(1 - dMoon/0.30, 2.3); r+=75*h; g+=140*h; b+=145*h; glow=Math.max(glow,h*0.4); }
-        if (dMoon < 0.072) { r=232; g=250; b=244; glow=0.85; }
+        // Luna creciente luminosa
+        if (dMoon < 0.34) { const h = Math.pow(1 - dMoon/0.34, 2.2); r += 82*h; g += 160*h; b += 168*h; glow = Math.max(glow, h*0.45); }
+        const dShadow = Math.hypot((u - (moonU + 0.026))*aspect, v - (moonV - 0.012));
+        if (dMoon < 0.076 && dShadow > 0.064) { r = 238; g = 252; b = 248; glow = 0.92; }
+
         const sH = hash2(gx+31, gy+17);
-        if (sH > 0.97 && dMoon > 0.10 && v < 0.40) { const tw=0.4+0.6*Math.sin(t*2+sH*85); r+=185*tw; g+=235*tw; b+=225*tw; if (sH>0.986) glow=tw*0.6; }
-        const farRidge = 0.47 - 0.065*Math.abs(Math.sin(u*26)) - 0.05*Math.cos(u*8);
-        if (v > farRidge) { const fog = smoothstep(farRidge, lakeTop, v)*0.45; r=lerp(9,26,fog); g=lerp(24,58,fog); b=lerp(32,62,fog); glow=0; }
-        if (v > 0.44) { const mf = ((v-0.44)/0.15)*(0.45 + 0.55*Math.sin(u*10 + t*0.24)); r+=24*mf; g+=56*mf; b+=58*mf; }
+        if (sH > 0.968 && dMoon > 0.10 && v < 0.42) {
+          const tw = 0.4 + 0.6*Math.sin(t*2.1 + sH*85); r += 190*tw; g += 242*tw; b += 235*tw; if (sH > 0.985) glow = tw*0.68;
+        }
+        // Montañas lejanas + niebla luminosa + pinos en 2 capas
+        const farRidge = 0.46 - 0.07*Math.abs(Math.sin(u*24)) - 0.05*Math.cos(u*8);
+        if (v > farRidge) { const fog = smoothstep(farRidge, lakeTop, v)*0.48; r = lerp(8, 28, fog); g = lerp(26, 66, fog); b = lerp(34, 70, fog); glow = 0; }
+        if (v > 0.43) { const mf = ((v-0.43)/0.15)*(0.45 + 0.55*Math.sin(u*9.5 + t*0.26)); r += 26*mf; g += 66*mf; b += 68*mf; }
         const cc = Math.abs(u - 0.47);
-        if (cc > 0.17) {
-          const sideAmt = clamp((cc-0.17)/0.33, 0, 1);
+        if (cc > 0.16) {
+          const sideAmt = clamp((cc-0.16)/0.34, 0, 1);
           const pc = Math.abs(Math.sin((u + Math.sin(t*0.8 + u*12)*0.004)*58));
-          if (v > 0.54 - Math.pow(sideAmt, 1.15)*(0.42 + 0.11*pc) + Math.sin(v*95 + pc*4)*0.015) { r=5; g=14; b=19; glow=0; }
+          const treeTop = 0.54 - Math.pow(sideAmt, 1.12)*(0.44 + 0.11*pc) + Math.sin(v*95 + pc*4)*0.015;
+          if (v > treeTop) {
+            const rim = (v - treeTop) < 0.012 ? 1 : 0;
+            r = 5 + rim*18; g = 14 + rim*44; b = 20 + rim*46; glow = 0;
+          }
         }
       } else if (v < shore) {
         const wk = (v - lakeTop)/Math.max(0.01, shore - lakeTop);
-        r=lerp(10,6,wk); g=lerp(28,17,wk); b=lerp(36,25,wk);
+        r = lerp(10, 6, wk); g = lerp(32, 18, wk); b = lerp(40, 26, wk);
         const rip = Math.sin(v*90 - t*1.6 + u*22)*0.012, dRefl = Math.abs((u + rip) - moonU);
-        if (dRefl < 0.068) {
-          const bi = Math.pow(1 - dRefl/0.068, 1.4)*(0.4 + 0.6*(Math.sin(v*115 - t*2.4)*0.5+0.5));
-          r=lerp(r,192,bi*0.72); g=lerp(g,240,bi*0.76); b=lerp(b,232,bi*0.76); if (bi>0.5) glow=bi*0.45;
+        if (dRefl < 0.072) {
+          const bi = Math.pow(1 - dRefl/0.072, 1.4)*(0.4 + 0.6*(Math.sin(v*115 - t*2.4)*0.5+0.5));
+          r = lerp(r, 198, bi*0.76); g = lerp(g, 248, bi*0.80); b = lerp(b, 240, bi*0.80); if (bi > 0.48) glow = bi*0.52;
         }
         const [ou] = SCENES[1].objNorm;
         const fl = 0.85 + 0.15*Math.sin(t*6.5)*Math.cos(t*3.7), dLR = Math.abs((u + rip*1.2) - (ou - 0.01));
-        if (dLR < 0.075 && v > lakeTop + 0.02) {
-          const li = Math.pow(1 - dLR/0.075, 1.5)*(0.45 + 0.55*(Math.sin(v*125 - t*3.1)*0.5+0.5))*fl;
-          r+=235*li*0.72; g+=155*li*0.72; b+=48*li*0.72; glow=Math.max(glow, li*0.55);
+        if (dLR < 0.085 && v > lakeTop + 0.02) {
+          const li = Math.pow(1 - dLR/0.085, 1.45)*(0.45 + 0.55*(Math.sin(v*125 - t*3.1)*0.5+0.5))*fl;
+          r += 248*li*0.78; g += 165*li*0.78; b += 52*li*0.78; glow = Math.max(glow, li*0.64);
         }
       } else {
         const sk = (v - shore)/Math.max(0.01, 1 - shore);
-        r=lerp(8,4,sk); g=lerp(24,12,sk); b=lerp(22,14,sk);
+        r = lerp(8, 4, sk); g = lerp(26, 12, sk); b = lerp(24, 15, sk);
         const mh = hash2(gx+5, gy+9);
-        if (mh > 0.86) { r+=8; g+=22; b+=14; }
-        if (mh > 0.992 && sk > 0.25 && sk < 0.7) { r=95; g=235; b=210; glow=0.65; }
-      }
-
-      if (u > 0.68 && u < 0.96 && v > 0.72 && v < 0.75) { const pl = gx%3===0 ? -8 : 0; r=38+pl; g=28+pl; b=24+pl; glow=0; }
-      if ((Math.abs(u-0.71)<0.008 || Math.abs(u-0.83)<0.008) && v >= 0.75 && v < 0.81) { r=24; g=18; b=16; glow=0; }
-
-      for (let i = 0; i < FIREFLIES.length; i++) {
-        const f = FIREFLIES[i];
-        const fd = Math.hypot((u - (f.u0 + Math.sin(t*f.sp+f.ph)*f.rx))*aspect, v - (f.v0 + Math.cos(t*f.sp*0.78+f.ph)*f.ry));
-        const rad = f.near ? 0.028 : 0.019;
-        if (fd < rad) {
-          const bl = 0.30 + 0.70*Math.pow(0.5 + 0.5*Math.sin(t*(1.8+f.sp*2.2)+f.ph), 2);
-          if (fd < rad*0.42) { r=lerp(r,255,bl); g=lerp(g,236,bl); b=lerp(b,128,bl); glow=Math.max(glow, bl*0.95); }
-          else { const h=(1-fd/rad)*bl*0.55; r+=255*h; g+=188*h; b+=56*h; glow=Math.max(glow, h*0.7); }
+        if (mh > 0.85) { r += 8; g += 24; b += 15; }
+        // Setas bioluminiscentes en la orilla musgosa
+        const mushPos = [[0.14, 0.84], [0.18, 0.87], [0.34, 0.82], [0.62, 0.85]];
+        for (let m = 0; m < mushPos.length; m++) {
+          const md = Math.hypot((u - mushPos[m][0])*aspect, v - mushPos[m][1]);
+          if (md < 0.032) {
+            const mg = Math.pow(1 - md/0.032, 1.8)*(0.7 + 0.3*Math.sin(t*2 + m));
+            r += 50*mg; g += 225*mg; b += 220*mg; glow = Math.max(glow, mg*0.78);
+          }
+          if (Math.abs(u - mushPos[m][0]) < 0.008 && Math.abs(v - mushPos[m][1]) < 0.009) {
+            r = 120; g = 250; b = 235; glow = 0.92;
+          }
         }
       }
 
+      // Muelle de madera
+      if (u > 0.67 && u < 0.97 && v > 0.72 && v < 0.755) { const pl = gx%3===0 ? -9 : 0; r = 44+pl; g = 32+pl; b = 26+pl; glow = 0; }
+      if ((Math.abs(u-0.71)<0.008 || Math.abs(u-0.83)<0.008) && v >= 0.755 && v < 0.82) { r = 24; g = 18; b = 16; glow = 0; }
+
+      // Luciérnagas doradas y aguamarina
+      for (let i = 0; i < FIREFLIES.length; i++) {
+        const f = FIREFLIES[i];
+        const fd = Math.hypot((u - (f.u0 + Math.sin(t*f.sp+f.ph)*f.rx))*aspect, v - (f.v0 + Math.cos(t*f.sp*0.78+f.ph)*f.ry));
+        const rad = f.near ? 0.030 : 0.020;
+        if (fd < rad) {
+          const bl = 0.28 + 0.72*Math.pow(0.5 + 0.5*Math.sin(t*(1.8+f.sp*2.2)+f.ph), 2);
+          if (fd < rad*0.42) {
+            r = lerp(r, f.aqua ? 160 : 255, bl); g = lerp(g, f.aqua ? 255 : 240, bl); b = lerp(b, f.aqua ? 235 : 130, bl);
+            glow = Math.max(glow, bl*0.98);
+          } else {
+            const h = (1-fd/rad)*bl*0.6;
+            r += (f.aqua ? 80 : 255)*h; g += (f.aqua ? 235 : 192)*h; b += (f.aqua ? 215 : 58)*h;
+            glow = Math.max(glow, h*0.74);
+          }
+        }
+      }
+
+      // Farol de latón 15×19
       const [ou, ov] = SCENES[1].objNorm;
-      const rx = gx - Math.round(ou*COLS) + 5, ry = gy - Math.round(ov*ROWS) + 6;
+      const rx = gx - Math.round(ou*COLS) + 7, ry = gy - Math.round(ov*ROWS) + 8;
       const ld = Math.hypot((u - ou)*aspect, v - ov), fl = 0.86 + 0.14*Math.sin(t*6.5)*Math.cos(t*3.7);
-      if (ld < 0.21) { const w = Math.pow(1 - ld/0.21, 2.2)*fl*(hoverObj?0.9:0.55); r+=255*w; g+=172*w; b+=58*w; glow=Math.max(glow, w*0.65); }
+      if (ld < 0.23) { const w = Math.pow(1 - ld/0.23, 2.1)*fl*(hoverObj ? 0.95 : 0.60); r += 255*w; g += 176*w; b += 60*w; glow = Math.max(glow, w*0.72); }
       if (ry >= 0 && ry < LANTERN_SPRITE.length && rx >= 0 && rx < LANTERN_SPRITE[0].length) {
         const ch = LANTERN_SPRITE[ry][rx];
         if (ch !== ".") {
-          if (ch==="I") { r=24; g=26; b=36; glow=0; }
-          else if (ch==="B") { r=48; g=35; b=26; glow=0; }
-          else if (ch==="G") { r=255; g=162*fl; b=45; glow=0.75; }
-          else if (ch==="Y") { r=255; g=222*fl; b=108; glow=0.9; }
-          else { r=255; g=252; b=224; glow=1.0; }
+          if (ch === "O")      { r = 24; g = 26; b = 36; glow = 0; }
+          else if (ch === "B") { r = 56; g = 40; b = 28; glow = 0; }
+          else if (ch === "I") { r = 34; g = 38; b = 48; glow = 0; }
+          else if (ch === "G") { r = 255; g = 165*fl; b = 46; glow = 0.78; }
+          else if (ch === "Y") { r = 255; g = 224*fl; b = 112; glow = 0.92; }
+          else if (ch === "F") { r = 255; g = 242; b = 175; glow = 0.96; }
+          else                 { r = 255; g = 254; b = 235; glow = 1.0; }
         }
       }
       out[0]=r; out[1]=g; out[2]=b; out[3]=glow;
     }
 
+    /* =========================================================================
+       PAISAJE 2: LAGO DE AURORAS (CORTINAS DE AURORA VIVAS, CABAÑA, ESTRELLA)
+       ========================================================================= */
     function evalAuroraBands(au, av, t, tmp) {
-      const w1 = 0.21 + Math.sin(au*4.8 + t*0.48)*0.062 + Math.cos(au*9.5 - t*0.32)*0.022;
-      const w2 = 0.31 + Math.cos(au*4.1 - t*0.42)*0.055 + Math.sin(au*8.4 + t*0.44)*0.020;
-      const w3 = 0.15 + Math.sin(au*6.2 - t*0.36)*0.04;
-      const r1 = 0.58 + 0.42*Math.sin(au*62 + t*1.4)*Math.cos(au*27 - t*0.8);
-      const r2 = 0.55 + 0.45*Math.cos(au*48 - t*1.1);
-      const c1 = Math.exp(-Math.pow((av-w1)/0.075,2))*r1, c2 = Math.exp(-Math.pow((av-w2)/0.068,2))*r2, c3 = Math.exp(-Math.pow((av-w3)/0.055,2))*r1;
-      let ar=0, ag=0, ab=0;
-      if (c1>0.03) { const g1=clamp((w1-av+0.075)/0.15,0,1); ar+=lerp(24,155,g1)*c1*0.95; ag+=lerp(238,92,g1)*c1*0.95; ab+=lerp(162,245,g1)*c1*0.95; }
-      if (c2>0.03) { const g2=clamp((w2-av+0.068)/0.14,0,1); ar+=lerp(44,238,g2)*c2*0.78; ag+=lerp(212,92,g2)*c2*0.78; ab+=lerp(248,188,g2)*c2*0.78; }
-      if (c3>0.03) { ar+=130*c3*0.55; ag+=75*c3*0.55; ab+=240*c3*0.55; }
-      tmp[0]=ar; tmp[1]=ag; tmp[2]=ab; tmp[3]=Math.max(c1,c2,c3);
+      const w1 = 0.20 + Math.sin(au*4.6 + t*0.50)*0.068 + Math.cos(au*9.4 - t*0.34)*0.022;
+      const w2 = 0.30 + Math.cos(au*4.0 - t*0.44)*0.058 + Math.sin(au*8.2 + t*0.46)*0.022;
+      const w3 = 0.14 + Math.sin(au*6.0 - t*0.38)*0.045;
+      const r1 = 0.56 + 0.44*Math.sin(au*66 + t*1.5)*Math.cos(au*28 - t*0.9);
+      const r2 = 0.54 + 0.46*Math.cos(au*50 - t*1.2);
+      const c1 = Math.exp(-Math.pow((av-w1)/0.078,2))*r1;
+      const c2 = Math.exp(-Math.pow((av-w2)/0.070,2))*r2;
+      const c3 = Math.exp(-Math.pow((av-w3)/0.058,2))*r1;
+      let ar = 0, ag = 0, ab = 0;
+      if (c1 > 0.03) { const g1 = clamp((w1-av+0.078)/0.156,0,1); ar += lerp(22, 168, g1)*c1*1.05; ag += lerp(248, 92, g1)*c1*1.05; ab += lerp(172, 255, g1)*c1*1.05; }
+      if (c2 > 0.03) { const g2 = clamp((w2-av+0.070)/0.140,0,1); ar += lerp(42, 248, g2)*c2*0.86; ag += lerp(224, 92, g2)*c2*0.86; ab += lerp(255, 200, g2)*c2*0.86; }
+      if (c3 > 0.03) { ar += 145*c3*0.62; ag += 80*c3*0.62; ab += 250*c3*0.62; }
+      tmp[0]=ar; tmp[1]=ag; tmp[2]=ab; tmp[3]=Math.max(c1, c2, c3);
     }
-    const mtnH = x => 0.56 - 0.16*Math.exp(-Math.pow((x-0.18)/0.12,2)) - 0.23*Math.exp(-Math.pow((x-0.49)/0.15,2)) - 0.18*Math.exp(-Math.pow((x-0.78)/0.13,2)) - 0.028*Math.abs(Math.sin(x*24)) - 0.012*Math.sin(x*52);
+    const mtnH = x => 0.56 - 0.17*Math.exp(-Math.pow((x-0.18)/0.12,2)) - 0.24*Math.exp(-Math.pow((x-0.49)/0.15,2)) - 0.19*Math.exp(-Math.pow((x-0.78)/0.13,2)) - 0.030*Math.abs(Math.sin(x*24)) - 0.012*Math.sin(x*52);
 
     function sampleAurora(gx, gy, t, out) {
       const u = (gx + 0.5)/COLS, v = (gy + 0.5)/ROWS, aspect = COLS/ROWS;
@@ -898,70 +1145,217 @@
 
       if (v < lakeTop) {
         const k = v / lakeTop;
-        r=lerp(4,12,k); g=lerp(6,18,k); b=lerp(18,42,k);
+        r = lerp(4, 13, k); g = lerp(6, 20, k); b = lerp(20, 46, k);
         const sH = hash2(gx+73, gy+19);
-        if (sH > 0.966 && v < 0.45) { const tw=0.42+0.58*Math.sin(t*2+sH*80); r+=205*tw; g+=230*tw; b+=255*tw; if (sH>0.985) glow=tw*0.65; }
+        if (sH > 0.964 && v < 0.45) { const tw = 0.42 + 0.58*Math.sin(t*2 + sH*80); r += 210*tw; g += 235*tw; b += 255*tw; if (sH > 0.984) glow = tw*0.68; }
         evalAuroraBands(u, v, t, aurTmp);
-        r+=aurTmp[0]; g+=aurTmp[1]; b+=aurTmp[2];
-        if (aurTmp[3] > 0.35) glow = Math.max(glow, aurTmp[3]*0.72);
+        r += aurTmp[0]; g += aurTmp[1]; b += aurTmp[2];
+        if (aurTmp[3] > 0.32) glow = Math.max(glow, aurTmp[3]*0.78);
         const mh = mtnH(u);
         if (v > mh) {
-          if ((v - mh) < (0.036 + 0.015*Math.sin(u*42))) { r=128+aurTmp[0]*0.28; g=164+aurTmp[1]*0.28; b=208+aurTmp[2]*0.28; glow=0.15; }
-          else { const mk=clamp((v-mh)/0.20,0,1); r=lerp(18,8,mk); g=lerp(24,12,mk); b=lerp(48,26,mk); glow=0; }
+          if ((v - mh) < (0.040 + 0.016*Math.sin(u*42))) { r = 132 + aurTmp[0]*0.32; g = 172 + aurTmp[1]*0.32; b = 216 + aurTmp[2]*0.32; glow = 0.18; }
+          else { const mk = clamp((v-mh)/0.20, 0, 1); r = lerp(18, 8, mk); g = lerp(24, 12, mk); b = lerp(50, 26, mk); glow = 0; }
         }
-        if (u > 0.16 && u < 0.205 && v > 0.525 && v < 0.56) {
-          if (v < 0.538 && Math.abs(u - 0.1825) < (v - 0.524)*1.9) { r=135; g=160; b=195; glow=0; }
-          else if (v >= 0.538 && u > 0.167 && u < 0.198) { r=16; g=14; b=24; glow=0; }
-          if (u > 0.177 && u < 0.189 && v > 0.543 && v < 0.554) { r=255; g=196; b=92; glow=0.9; }
+        // Cabaña iluminada con chimenea humeante
+        if (u > 0.155 && u < 0.21 && v > 0.52 && v < 0.56) {
+          if (v < 0.537 && Math.abs(u - 0.1825) < (v - 0.520)*1.85) { r = 148; g = 174; b = 212; glow = 0; }
+          else if (v >= 0.537 && u > 0.165 && u < 0.200) { r = 18; g = 14; b = 24; glow = 0; }
+          if (u > 0.176 && u < 0.190 && v > 0.542 && v < 0.554) { r = 255; g = 202; b = 96; glow = 0.95; }
         }
-        if (v < 0.526 && v > 0.44) {
-          const su = 0.193 + Math.sin(v*35 - t*1.8)*0.008 + (0.526 - v)*0.14;
-          if (Math.abs(u - su) < 0.007) { const sf=(1-(0.526-v)/0.086)*0.35; r+=140*sf; g+=155*sf; b+=185*sf; }
+        if (v < 0.522 && v > 0.43) {
+          const su = 0.194 + Math.sin(v*36 - t*1.8)*0.009 + (0.522 - v)*0.15;
+          if (Math.abs(u - su) < 0.008) { const sf = (1 - (0.522-v)/0.092)*0.38; r += 150*sf; g += 168*sf; b += 198*sf; }
         }
       } else if (v < shore) {
         const wk = (v - lakeTop)/Math.max(0.01, shore - lakeTop);
         const ru = u + Math.sin(v*95 - t*1.9)*0.010, mv = lakeTop - (v - lakeTop)*1.5;
-        r=lerp(9,6,wk); g=lerp(15,10,wk); b=lerp(34,22,wk);
+        r = lerp(9, 6, wk); g = lerp(15, 10, wk); b = lerp(36, 22, wk);
         evalAuroraBands(ru, clamp(mv, 0.05, 0.53), t, aurTmp);
-        const ra = 0.65*(1 - wk*0.32); r+=aurTmp[0]*ra; g+=aurTmp[1]*ra; b+=aurTmp[2]*ra;
-        if (aurTmp[3] > 0.45) glow = aurTmp[3]*0.42;
-        if (mv > mtnH(ru)) { r*=0.48; g*=0.50; b*=0.58; glow*=0.3; }
-        if (Math.abs(ru - 0.183) < 0.012 && wk < 0.45) {
-          const cf = (1 - wk/0.45)*(0.5 + 0.5*Math.sin(v*140 - t*2.8));
-          r+=220*cf; g+=150*cf; b+=55*cf; glow=Math.max(glow, cf*0.6);
+        const ra = 0.72*(1 - wk*0.30); r += aurTmp[0]*ra; g += aurTmp[1]*ra; b += aurTmp[2]*ra;
+        if (aurTmp[3] > 0.40) glow = aurTmp[3]*0.48;
+        if (mv > mtnH(ru)) { r *= 0.48; g *= 0.50; b *= 0.58; glow *= 0.3; }
+        if (Math.abs(ru - 0.183) < 0.014 && wk < 0.50) {
+          const cf = (1 - wk/0.50)*(0.5 + 0.5*Math.sin(v*140 - t*2.8));
+          r += 235*cf; g += 162*cf; b += 58*cf; glow = Math.max(glow, cf*0.66);
         }
       } else {
         const sk = (v - shore)/Math.max(0.01, 1 - shore);
-        r=lerp(46,18,sk); g=lerp(66,26,sk); b=lerp(104,48,sk);
-        if (hash2(gx+11, gy+43) > 0.94) { const tw=0.5+0.5*Math.sin(t*2.5+gx); r+=110*tw; g+=155*tw; b+=195*tw; }
+        r = lerp(48, 18, sk); g = lerp(70, 28, sk); b = lerp(110, 50, sk);
+        if (hash2(gx+11, gy+43) > 0.93) { const tw = 0.5 + 0.5*Math.sin(t*2.5 + gx); r += 118*tw; g += 168*tw; b += 210*tw; }
       }
 
-      if ((u < 0.11 || u > 0.90) && v > 0.62) {
+      if ((u < 0.11 || u > 0.90) && v > 0.61) {
         const e = u < 0.11 ? (0.11 - u)/0.11 : (u - 0.90)/0.10;
-        if (v > 0.82 - e*(0.24 + 0.05*Math.sin(u*90))) { r=7; g=11; b=22; glow=0; }
+        if (v > 0.82 - e*(0.25 + 0.05*Math.sin(u*90))) { r = 7; g = 11; b = 24; glow = 0; }
       }
       for (let i = 0; i < SNOW.length; i++) {
         const sn = SNOW[i], sv = (sn.v + t*sn.vy)%0.92, su = (sn.u + Math.sin(t*0.85+sn.ph)*sn.sway + 1)%1;
-        if (Math.abs(u - su) < 0.005 && Math.abs(v - sv) < 0.009) { r+=195; g+=228; b+=255; glow=Math.max(glow, 0.45); }
+        const radU = sn.big ? 0.006 : 0.0045, radV = sn.big ? 0.010 : 0.008;
+        if (Math.abs(u - su) < radU && Math.abs(v - sv) < radV) { r += 205; g += 236; b += 255; glow = Math.max(glow, sn.big ? 0.6 : 0.42); }
       }
 
       const [ou, ov] = SCENES[2].objNorm;
-      const rx = gx - Math.round(ou*COLS) + 5, ry = gy - Math.round(ov*ROWS) + 5;
+      const rx = gx - Math.round(ou*COLS) + 7, ry = gy - Math.round(ov*ROWS) + 7;
       const cd = Math.hypot((u - ou)*aspect, v - ov);
-      if (cd < 0.125) { const a = Math.pow(1 - cd/0.125, 2.2)*(hoverObj?0.88:0.44*(0.45+0.55*Math.sin(t*2.4))); r+=120*a; g+=235*a; b+=255*a; glow=Math.max(glow, a*0.65); }
+      if (cd < 0.135) { const a = Math.pow(1 - cd/0.135, 2.1)*(hoverObj ? 0.94 : 0.48*(0.45+0.55*Math.sin(t*2.4))); r += 125*a; g += 240*a; b += 255*a; glow = Math.max(glow, a*0.72); }
       if (ry >= 0 && ry < STAR_SPRITE.length && rx >= 0 && rx < STAR_SPRITE[0].length) {
         const ch = STAR_SPRITE[ry][rx];
         if (ch !== ".") {
           const p = 0.5 + 0.5*Math.sin(t*2.8);
-          if (ch==="W") { r=248; g=253; b=255; glow=1.0; }
-          else if (ch==="C") { r=lerp(92,210,p); g=lerp(222,250,p); b=255; glow=0.85; }
-          else { r=lerp(164,232,p); g=lerp(128,210,p); b=255; glow=0.8; }
+          if (ch === "W") { r = 250; g = 254; b = 255; glow = 1.0; }
+          else if (ch === "C") { r = lerp(96, 215, p); g = lerp(228, 252, p); b = 255; glow = 0.88; }
+          else { r = lerp(172, 238, p); g = lerp(132, 215, p); b = 255; glow = 0.84; }
         }
       }
       out[0]=r; out[1]=g; out[2]=b; out[3]=glow;
     }
 
-    const sampleScene = (idx, gx, gy, t, out) => idx === 0 ? sampleBeach(gx, gy, t, out) : idx === 1 ? sampleForest(gx, gy, t, out) : sampleAurora(gx, gy, t, out);
+    /* =========================================================================
+       PAISAJE 3 (NUEVO): JARDÍN DE CEREZOS Y FAROLILLOS FLOTANTES
+       ========================================================================= */
+    function sampleSakura(gx, gy, t, out) {
+      const u = (gx + 0.5)/COLS, v = (gy + 0.5)/ROWS, aspect = COLS/ROWS;
+      const pondTop = 0.56;
+      const moonU = 0.52, moonV = 0.24;
+      const dMoon = Math.hypot((u - moonU)*aspect, v - moonV);
+      let r = 0, g = 0, b = 0, glow = 0;
+
+      if (v < pondTop) {
+        const k = v / pondTop;
+        r = lerp(10, 44, k); g = lerp(6, 18, k); b = lerp(24, 58, k);
+
+        // Estrellas suaves
+        const sH = hash2(gx+47, gy+91);
+        if (sH > 0.966 && dMoon > 0.14 && v < 0.45) {
+          const tw = 0.4 + 0.6*Math.sin(t*1.9 + sH*90);
+          r += 245*tw; g += 210*tw; b += 235*tw;
+          if (sH > 0.986) glow = tw*0.72;
+        }
+
+        // Gran luna llena perlada rosada
+        if (dMoon < 0.40) {
+          const h = Math.pow(1 - dMoon/0.40, 2.2);
+          r += 155*h; g += 92*h; b += 135*h; glow = Math.max(glow, h*0.50);
+        }
+        if (dMoon < 0.115) {
+          const es = smoothstep(0.115, 0.055, dMoon);
+          r = 248 + 7*es; g = 228 + 18*es; b = 236 + 14*es; glow = 0.92;
+        }
+
+        // Colinas lejanas
+        const hill = pondTop - 0.08*Math.exp(-Math.pow((u-0.25)/0.22,2)) - 0.10*Math.exp(-Math.pow((u-0.76)/0.24,2));
+        if (v > hill) { r = 14; g = 8; b = 26; glow = 0; }
+
+        // Puente arqueado de madera sobre el estanque
+        const bridgeCenter = 0.52, bx = u - bridgeCenter;
+        if (Math.abs(bx) < 0.25) {
+          const arch = pondTop - 0.015 - 0.075*Math.cos((bx/0.25)*Math.PI*0.5);
+          if (v > arch && v < arch + 0.022) { r = 24; g = 11; b = 26; glow = 0; }
+          if (v > arch - 0.024 && v <= arch && (Math.abs(v - (arch - 0.022)) < 0.006 || Math.abs(Math.sin(bx*65)) > 0.88)) {
+            r = 32; g = 15; b = 34; glow = 0;
+          }
+          // Dos farolitos cálidos sobre el puente
+          for (const lu of [0.39, 0.65]) {
+            const ld = Math.hypot((u - lu)*aspect, v - (arch - 0.030));
+            if (ld < 0.048) { const lf = Math.pow(1 - ld/0.048, 2.2); r += 255*lf; g += 188*lf; b += 82*lf; glow = Math.max(glow, lf*0.8); }
+            if (ld < 0.012) { r = 255; g = 236; b = 150; glow = 0.98; }
+          }
+        }
+      } else {
+        // Estanque espejo reflejando la luna rosada, el puente y los farolillos
+        const wk = (v - pondTop)/Math.max(0.01, 1 - pondTop);
+        r = lerp(24, 9, wk); g = lerp(12, 6, wk); b = lerp(42, 22, wk);
+        const rip = Math.sin(v*88 - t*1.7 + u*20)*0.012;
+        const dRefl = Math.abs((u + rip) - moonU);
+        const reflW = 0.065 + wk*0.095;
+        if (dRefl < reflW) {
+          const mi = Math.pow(1 - dRefl/reflW, 1.35)*(0.35 + 0.65*Math.pow(Math.sin(v*120 - t*2.8 + u*28)*0.5+0.5, 1.4))*(1 - wk*0.35);
+          r = lerp(r, 255, mi*0.82); g = lerp(g, 204, mi*0.76); b = lerp(b, 225, mi*0.82);
+          if (mi > 0.45) glow = Math.max(glow, mi*0.62);
+        }
+
+        // Farolillos de papel flotantes deslizándose sobre el agua
+        for (let i = 0; i < FLOAT_LANTERNS.length; i++) {
+          const fl = FLOAT_LANTERNS[i];
+          const lu = (fl.u0 + t*fl.sp) % 0.92 + 0.04;
+          const lv = fl.v0 + Math.sin(t*1.4 + fl.ph)*0.008;
+          const flick = 0.88 + 0.12*Math.sin(t*5.5 + fl.ph);
+          if (v > lv && v < lv + 0.12 && Math.abs((u + rip*0.8) - lu) < 0.018*fl.s) {
+            const rf = (1 - (v - lv)/0.12)*(0.5 + 0.5*Math.sin(v*140 - t*3.2))*flick;
+            r += 245*rf*0.75; g += 155*rf*0.75; b += 78*rf*0.75; glow = Math.max(glow, rf*0.58);
+          }
+          const dL = Math.hypot((u - lu)*aspect, v - lv);
+          if (dL < 0.052*fl.s) {
+            const glowL = Math.pow(1 - dL/(0.052*fl.s), 2.1)*flick;
+            r += 255*glowL*0.8; g += 175*glowL*0.8; b += 95*glowL*0.8; glow = Math.max(glow, glowL*0.75);
+          }
+          if (Math.abs(u - lu) < 0.011*fl.s && Math.abs(v - lv) < 0.016*fl.s) {
+            r = 255; g = 228*flick; b = 152*flick; glow = 0.96;
+          }
+        }
+      }
+
+      // Ramas y copas de cerezos (sakura) llorones a izquierda y derecha
+      const sway = Math.sin(t*1.1 + v*8)*0.006;
+      const inLeftCanopy  = u < 0.34 && v < 0.48 && (Math.hypot((u - 0.06)*aspect, v - 0.14) < 0.38 || Math.hypot((u - 0.22)*aspect, v - 0.12) < 0.24);
+      const inRightCanopy = u > 0.68 && v < 0.44 && (Math.hypot((u - 0.95)*aspect, v - 0.15) < 0.38 || Math.hypot((u - 0.80)*aspect, v - 0.10) < 0.22);
+      if (inLeftCanopy || inRightCanopy) {
+        const bh = Math.sin((u + sway)*48 + v*22)*Math.cos((u + sway)*26 - v*38);
+        if (bh > -0.18) {
+          const hi = hash2(gx+5, gy+19);
+          if (hi > 0.72)      { r = 255; g = 205; b = 232; glow = 0.52; }
+          else if (hi > 0.34) { r = 238; g = 112; b = 178; glow = 0.28; }
+          else                { r = 135; g = 46;  b = 104; glow = 0.05; }
+        }
+      }
+      if ((u < 0.065 && v > 0.18 && v < 0.64) || (u > 0.94 && v > 0.18 && v < 0.62)) {
+        r = 16; g = 8; b = 22; glow = 0;
+      }
+
+      // Pétalos rosados de cerezo cayendo suavemente
+      for (let i = 0; i < PETALS.length; i++) {
+        const pt = PETALS[i];
+        const pu = ((pt.u + t*pt.vx + Math.sin(t*1.2 + pt.ph)*pt.sway) % 1 + 1) % 1;
+        const pv = (pt.v + t*pt.vy) % 0.96;
+        if (Math.abs(u - pu) < 0.0055 && Math.abs(v - pv) < 0.009) {
+          r = pt.bright ? 255 : 246; g = pt.bright ? 212 : 148; b = pt.bright ? 236 : 202;
+          glow = Math.max(glow, pt.bright ? 0.75 : 0.45);
+        }
+      }
+
+      // Flor de loto luminosa flotante 19×14 (objeto interactivo)
+      const [ou, ov] = SCENES[3].objNorm;
+      const bobV = ov + Math.sin(t*1.8)*0.006;
+      const rx = gx - Math.round(ou*COLS) + 9, ry = gy - Math.round(bobV*ROWS) + 7;
+      const ld = Math.hypot((u - ou)*aspect, v - bobV);
+      if (ld < 0.145) {
+        const a = Math.pow(1 - ld/0.145, 2.0)*(hoverObj ? 0.96 : 0.52*(0.48 + 0.52*Math.sin(t*2.4)));
+        r += 255*a; g += 155*a; b += 205*a; glow = Math.max(glow, a*0.72);
+      }
+      const ringD = Math.abs(Math.hypot((u - ou)*aspect*0.85, (v - (bobV + 0.03))*2.2) - (0.065 + ((t*0.035)%0.06)));
+      if (ringD < 0.009 && v > bobV + 0.01) {
+        r += 165; g += 110; b += 155; glow = Math.max(glow, 0.45);
+      }
+      if (ry >= 0 && ry < LOTUS_SPRITE.length && rx >= 0 && rx < LOTUS_SPRITE[0].length) {
+        const ch = LOTUS_SPRITE[ry][rx];
+        if (ch !== ".") {
+          const fl = 0.88 + 0.12*Math.sin(t*5.4), hb = hoverObj ? 22 : 0;
+          if (ch === "O")      { r = 28; g = 14; b = 38; glow = 0; }
+          else if (ch === "G") { r = 34; g = 88; b = 74; glow = 0.08; }
+          else if (ch === "P") { r = 248+hb; g = 128+hb; b = 192+hb; glow = 0.48; }
+          else if (ch === "L") { r = 255; g = 186; b = 222; glow = 0.68; }
+          else if (ch === "Y") { r = 255; g = 224*fl; b = 115; glow = 0.95; }
+          else                 { r = 255; g = 250; b = 246; glow = 1.0; }
+        }
+      }
+      out[0]=r; out[1]=g; out[2]=b; out[3]=glow;
+    }
+
+    const sampleScene = (idx, gx, gy, t, out) =>
+      idx === 0 ? sampleBeach(gx, gy, t, out)
+      : idx === 1 ? sampleForest(gx, gy, t, out)
+      : idx === 2 ? sampleAurora(gx, gy, t, out)
+      : sampleSakura(gx, gy, t, out);
 
     function render(now) {
       requestAnimationFrame(render);
@@ -1006,15 +1400,15 @@
       ctx.save();
       ctx.globalCompositeOperation = "screen";
       ctx.imageSmoothingEnabled = true;
-      ctx.filter = `blur(${Math.max(6, Math.round(cellStep * 1.1))}px)`;
-      ctx.globalAlpha = 0.62;
+      ctx.filter = `blur(${Math.max(6, Math.round(cellStep * 1.15))}px)`;
+      ctx.globalAlpha = 0.66;
       ctx.drawImage(glowCanvas, offsetX, offsetY, drawW, drawH);
       ctx.filter = "none";
       ctx.restore();
     }
 
     /* =========================================================================
-       REPRODUCTOR NATIVO MP3 — INSTANTÁNEO, CERO ANUNCIOS, PANTALLA BLOQUEADA
+       MOTOR DE AUDIO RÁPIDO CON PRECARGA INTELIGENTE Y RESPALDO AUTOMÁTICO
        ========================================================================= */
     const playerWrap = document.getElementById("playerWrap");
     const queueDrawer = document.getElementById("queueDrawer");
@@ -1034,11 +1428,12 @@
     const timeCurEl = document.getElementById("timeCur");
     const timeTotEl = document.getElementById("timeTot");
     const audioEl = document.getElementById("audioPlayer");
+    const preloadEl = document.getElementById("audioPreload");
 
     let trackIdx = 0;
     let isPlaying = false;
     let loadedUrl = "";
-    let retryCount = 0;
+    let usingFallback = false;
 
     function getCurrentList() { return SCENE_PLAYLISTS[currentScene]; }
     function getCurrentTrack() { return getCurrentList()[trackIdx]; }
@@ -1048,6 +1443,16 @@
       const m = Math.floor(sec / 60);
       const s = Math.floor(sec % 60);
       return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function preloadNextTrack() {
+      const list = getCurrentList();
+      const next = list[(trackIdx + 1) % list.length];
+      if (next && preloadEl.dataset.src !== next.url) {
+        preloadEl.dataset.src = next.url;
+        preloadEl.src = next.url;
+        preloadEl.load();
+      }
     }
 
     let chimeCtx = null;
@@ -1061,7 +1466,7 @@
           const o = chimeCtx.createOscillator(), g = chimeCtx.createGain();
           o.type = "sine"; o.frequency.value = f;
           g.gain.setValueAtTime(0.0001, now + i * 0.055);
-          g.gain.exponentialRampToValueAtTime(0.028, now + i * 0.055 + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.026, now + i * 0.055 + 0.025);
           g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.72);
           o.connect(g); g.connect(chimeCtx.destination);
           o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.75);
@@ -1116,7 +1521,7 @@
 
       trackTitleEl.textContent = tr.title;
       trackArtistEl.textContent = tr.artist;
-      if (!isFinite(audioEl.duration) || loadedUrl !== tr.url) {
+      if (!isFinite(audioEl.duration) || (loadedUrl !== tr.url && loadedUrl !== tr.fallbackUrl)) {
         timeTotEl.textContent = tr.dur;
       }
 
@@ -1130,17 +1535,28 @@
       renderQueue();
     }
 
-    function playCurrentTrack() {
+    function primeCurrentTrack() {
       const tr = getCurrentTrack();
       if (loadedUrl !== tr.url) {
         loadedUrl = tr.url;
+        usingFallback = false;
+        audioEl.src = tr.url;
+        audioEl.load();
+      }
+    }
+
+    function playCurrentTrack() {
+      const tr = getCurrentTrack();
+      if (loadedUrl !== tr.url && loadedUrl !== tr.fallbackUrl) {
+        loadedUrl = tr.url;
+        usingFallback = false;
         audioEl.src = tr.url;
         audioEl.currentTime = 0;
         scrubFill.style.width = "0%";
         timeCurEl.textContent = "0:00";
       }
       isPlaying = true;
-      statusTagEl.textContent = "Cargando…";
+      statusTagEl.textContent = audioEl.readyState >= 3 ? "" : "Cargando…";
       updatePlayerUI();
       updateMediaSession(tr);
 
@@ -1150,10 +1566,22 @@
           isPlaying = true;
           statusTagEl.textContent = "";
           updatePlayerUI();
+          preloadNextTrack();
         }).catch(() => {
-          isPlaying = false;
-          statusTagEl.textContent = "Pulsa ▶";
-          updatePlayerUI();
+          if (!usingFallback && tr.fallbackUrl) {
+            usingFallback = true;
+            loadedUrl = tr.fallbackUrl;
+            audioEl.src = tr.fallbackUrl;
+            audioEl.play().catch(() => {
+              isPlaying = false;
+              statusTagEl.textContent = "Pulsa ▶";
+              updatePlayerUI();
+            });
+          } else {
+            isPlaying = false;
+            statusTagEl.textContent = "Pulsa ▶";
+            updatePlayerUI();
+          }
         });
       }
     }
@@ -1165,16 +1593,7 @@
         audioEl.pause();
         updatePlayerUI();
       } else {
-        retryCount = 0;
-        const tr = getCurrentTrack();
-        if (loadedUrl === tr.url && audioEl.src) {
-          isPlaying = true;
-          statusTagEl.textContent = "";
-          updatePlayerUI();
-          audioEl.play().catch(() => playCurrentTrack());
-        } else {
-          playCurrentTrack();
-        }
+        playCurrentTrack();
       }
     }
 
@@ -1182,11 +1601,11 @@
       trackIdx = (trackIdx + 1) % getCurrentList().length;
       if (isPlaying) playCurrentTrack();
       else {
-        loadedUrl = "";
         audioEl.pause();
         scrubFill.style.width = "0%";
         timeCurEl.textContent = "0:00";
         statusTagEl.textContent = "";
+        primeCurrentTrack();
         updatePlayerUI();
       }
     }
@@ -1199,20 +1618,20 @@
       trackIdx = (trackIdx - 1 + getCurrentList().length) % getCurrentList().length;
       if (isPlaying) playCurrentTrack();
       else {
-        loadedUrl = "";
         audioEl.pause();
         scrubFill.style.width = "0%";
         timeCurEl.textContent = "0:00";
         statusTagEl.textContent = "";
+        primeCurrentTrack();
         updatePlayerUI();
       }
     }
 
     audioEl.addEventListener("playing", () => {
       isPlaying = true;
-      retryCount = 0;
       statusTagEl.textContent = "";
       updatePlayerUI();
+      preloadNextTrack();
     });
     audioEl.addEventListener("waiting", () => {
       if (isPlaying) statusTagEl.textContent = "Cargando…";
@@ -1227,16 +1646,18 @@
       nextTrack();
     });
     audioEl.addEventListener("error", () => {
-      if (isPlaying && retryCount < 1) {
-        retryCount++;
-        statusTagEl.textContent = "Reintentando…";
-        setTimeout(() => {
-          if (isPlaying) {
-            loadedUrl = "";
-            playCurrentTrack();
-          }
-        }, 1200);
-      } else {
+      const tr = getCurrentTrack();
+      if (isPlaying && !usingFallback && tr.fallbackUrl) {
+        usingFallback = true;
+        loadedUrl = tr.fallbackUrl;
+        statusTagEl.textContent = "Cargando…";
+        audioEl.src = tr.fallbackUrl;
+        audioEl.play().catch(() => {
+          isPlaying = false;
+          statusTagEl.textContent = "Error de red";
+          updatePlayerUI();
+        });
+      } else if (isPlaying) {
         isPlaying = false;
         statusTagEl.textContent = "Error de red";
         updatePlayerUI();
@@ -1268,7 +1689,7 @@
     });
 
     /* =========================================================================
-       INTERACCIÓN CON LA CONCHA, EL FAROL Y LA ESTRELLA
+       INTERACCIÓN CON LA CONCHA, EL FAROL, LA ESTRELLA Y EL LOTO
        ========================================================================= */
     function getNormPos(clientX, clientY) {
       return [(clientX - offsetX) / drawW, (clientY - offsetY) / drawH];
@@ -1299,16 +1720,18 @@
         if (isPlaying) {
           playCurrentTrack();
         } else {
-          loadedUrl = "";
           audioEl.pause();
           scrubFill.style.width = "0%";
           timeCurEl.textContent = "0:00";
           statusTagEl.textContent = "";
+          primeCurrentTrack();
           updatePlayerUI();
         }
       }
     });
 
+    // Precarga inmediata de la primera canción al abrir la web para que arranque al instante
+    primeCurrentTrack();
     updatePlayerUI();
     requestAnimationFrame(render);
   </script>
