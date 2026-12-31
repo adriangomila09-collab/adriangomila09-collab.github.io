@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Fin de A√±o</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pink-light: #fbe0ec;
+      --pink-mid: #f2bdd5;
+      --pink-deep: #d98fb3;
+      --rose-gold: #f0c29e;
+      --rose-gold-bright: #ffe4ca;
+      --ink: #38232d;
+      --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.11'/%3E%3C/svg%3E");
+      --gold-flecks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill-rule='evenodd'%3E%3Cpath d='M18 22l3 1-1.5 2.4-2.1-.9z' fill='%23e5ad87' opacity='.52'/%3E%3Ccircle cx='54' cy='14' r='1.1' fill='%23f6d3a6' opacity='.62'/%3E%3Cpath d='M98 28l2.6-1.2.8 2.2-2.8.8z' fill='%23d89396' opacity='.46'/%3E%3Ccircle cx='142' cy='20' r='1.3' fill='%23f5cfa0' opacity='.58'/%3E%3Cpath d='M34 62l2.2 1.8-1.9 1.3-1.4-1.9z' fill='%23e7b48d' opacity='.48'/%3E%3Ccircle cx='78' cy='52' r='.95' fill='%23ffe3b8' opacity='.55'/%3E%3Cpath d='M124 68l3.2.8-1.3 2.1-2.5-.6z' fill='%23e2a585' opacity='.50'/%3E%3Ccircle cx='14' cy='104' r='1.2' fill='%23f3c89a' opacity='.54'/%3E%3Cpath d='M62 98l2.4-1.5 1.1 2.2-2.5 1z' fill='%23d9969b' opacity='.44'/%3E%3Ccircle cx='108' cy='112' r='1.0' fill='%23fae0b4' opacity='.60'/%3E%3Cpath d='M146 96l2.2 1.6-1.6 1.8-1.7-1.5z' fill='%23e3a987' opacity='.50'/%3E%3Ccircle cx='40' cy='142' r='1.3' fill='%23f4cb9f' opacity='.56'/%3E%3Cpath d='M88 144l2.8.6-1 2.2-2.3-.7z' fill='%23dc9a9b' opacity='.48'/%3E%3Ccircle cx='134' cy='148' r='.9' fill='%23ffe6be' opacity='.58'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #04060d;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #fff6fa;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    #skyCanvas, #sparkCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #skyCanvas { z-index: 1; }
+    #sparkCanvas { z-index: 14; pointer-events: none; }
+
+    /* Escenario del sobre (en m√≥vil vertical se coloca en la franja superior-media
+       para dejar 100% visibles la Torre Eiffel a la izquierda y la Noria a la derecha) */
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .envelope-shell {
+      position: relative;
+      width: min(82vw, 376px);
+      aspect-ratio: 1.52 / 1;
+      pointer-events: auto;
+      perspective: 1200px;
+      opacity: 0;
+      transform: translateY(24px) scale(0.94);
+      animation: envAppear 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.25s forwards;
+      transition: opacity 0.65s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes envAppear {
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .envelope-shell.floating { animation: envFloat 4.6s ease-in-out infinite; opacity: 1; }
+    @keyframes envFloat {
+      0%, 100% { transform: translateY(0px); }
+      50%      { transform: translateY(-6px); }
+    }
+    .envelope-shell.hidden {
+      opacity: 0;
+      transform: translateY(28px) scale(0.9);
+      pointer-events: none;
+    }
+
+    .envelope-halo {
+      position: absolute;
+      inset: -16%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 166, 210, 0.26) 0%, rgba(255, 198, 166, 0.10) 44%, transparent 72%);
+      filter: blur(18px);
+      pointer-events: none;
+    }
+
+    .envelope {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 13px;
+      background-color: #f4c1d9;
+      background-image:
+        var(--gold-flecks),
+        var(--paper-grain),
+        linear-gradient(155deg, #fbe0ec 0%, #f1bdd5 56%, #e3a2c2 100%);
+      box-shadow:
+        0 24px 56px rgba(3, 5, 14, 0.78),
+        0 0 0 1px rgba(255, 232, 242, 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        inset 0 -10px 24px rgba(154, 72, 114, 0.16);
+      transform-style: preserve-3d;
+    }
+
+    /* Textura de papel artesanal de algod√≥n + motitas oro rosa sobre las solapas */
+    .env-texture-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 13px;
+      background-image: var(--gold-flecks), var(--paper-grain);
+      background-size: 150px 150px, 170px 170px;
+      mix-blend-mode: multiply;
+      opacity: 0.75;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .env-inner {
+      position: absolute;
+      inset: 5px;
+      border-radius: 9px;
+      background:
+        var(--paper-grain),
+        radial-gradient(circle at 50% 25%, #9c3b6a 0%, #632142 100%);
+      z-index: 1;
+    }
+
+    .env-letter-peek {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      bottom: 8%;
+      height: 82%;
+      border-radius: 8px;
+      background-color: #fff9f2;
+      background-image:
+        var(--gold-flecks),
+        var(--paper-grain),
+        linear-gradient(180deg, #fffbf6 0%, #f9ebe1 100%);
+      border: 1px solid rgba(226, 170, 188, 0.55);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+      z-index: 2;
+      transform: translateY(0);
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 18px 20px;
+      gap: 9px;
+      overflow: hidden;
+    }
+    .peek-line { height: 2px; border-radius: 2px; background: rgba(188, 120, 146, 0.26); }
+    .peek-line.short { width: 32%; background: rgba(212, 146, 130, 0.42); }
+    .peek-line.full  { width: 84%; }
+    .peek-line.mid   { width: 66%; }
+
+    .envelope-shell.opening .env-letter-peek { transform: translateY(-58%); }
+
+    .env-front-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 13px;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .env-flap-wrap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 60%;
+      z-index: 5;
+      transform-origin: top center;
+      transform-style: preserve-3d;
+      transition: transform 0.95s cubic-bezier(0.32, 0.08, 0.22, 1);
+      pointer-events: none;
+    }
+    .envelope-shell.opening .env-flap-wrap {
+      transform: rotateX(174deg);
+      z-index: 1;
+    }
+
+    .env-flap-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .env-flap-face.back { transform: rotateX(180deg); }
+    .env-flap-face svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 6px 10px rgba(74, 20, 48, 0.24));
+    }
+
+    /* Perro salchicha rascable */
+    .doxie-zone {
+      position: absolute;
+      left: 50%;
+      top: 56%;
+      width: 58%;
+      aspect-ratio: 2 / 1;
+      transform: translate(-50%, -50%);
+      z-index: 8;
+      filter: drop-shadow(0 6px 12px rgba(84, 26, 56, 0.34));
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease;
+    }
+    .envelope-shell.opening .doxie-zone {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.16);
+      pointer-events: none;
+    }
+
+    .doxie-under {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    #scratchCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+      transition: opacity 0.38s ease;
+    }
+    #scratchCanvas:active { cursor: grabbing; }
+    #scratchCanvas.cleared { opacity: 0; }
+
+    /* Indicaci√≥n y barra de progreso */
+    .hint-wrap {
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      opacity: 0;
+      animation: fadeInHint 0.9s ease 1.05s forwards;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      pointer-events: none;
+    }
+    @keyframes fadeInHint { to { opacity: 1; } }
+    .hint-wrap.hidden { opacity: 0 !important; transform: translateY(8px); }
+
+    .hint-text {
+      font-size: 12.5px;
+      letter-spacing: 0.03em;
+      color: rgba(255, 238, 246, 0.94);
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92);
+      text-align: center;
+      background: rgba(8, 12, 26, 0.46);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 214, 234, 0.22);
+    }
+
+    .progress-track {
+      width: 148px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 224, 240, 0.24);
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff96c8, #ffe0b2);
+      box-shadow: 0 0 12px rgba(255, 174, 216, 0.85);
+      transition: width 0.14s ease-out;
+    }
+
+    /* Ajustes espec√≠ficos para M√ìVIL VERTICAL:
+       Sobre arriba-centro para dejar 100% libres la luna arriba,
+       la Torre Eiffel a la izquierda, la Noria a la derecha y el r√≠o abajo */
+    @media (max-aspect-ratio: 95/100) {
+      .stage {
+        justify-content: flex-start;
+        padding-top: max(22vh, calc(env(safe-area-inset-top, 0px) + 19vh));
+      }
+      .envelope-shell {
+        width: min(80vw, 326px);
+      }
+      .hint-wrap {
+        margin-top: 12px;
+      }
+    }
+
+    /* =========================================================================
+       CARTA DESPLEGADA: PAPEL ARTESANAL DE ALGOD√ìN CON MOTITAS ORO ROSA
+       Pensada para cartas largas en m√≥vil: scroll s√∫per c√≥modo + textura local
+       ========================================================================= */
+    .letter-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top, 16px)) 16px max(18px, env(safe-area-inset-bottom, 18px));
+      background: rgba(5, 7, 18, 0.56);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease;
+    }
+    .letter-backdrop.visible { opacity: 1; pointer-events: auto; }
+
+    .letter-paper {
+      position: relative;
+      width: min(93vw, 540px);
+      max-height: min(85dvh, 740px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      background-color: #fffaf4;
+      background-image:
+        var(--gold-flecks),
+        var(--paper-grain),
+        radial-gradient(circle at 14% 8%, rgba(255, 224, 238, 0.42), transparent 44%),
+        radial-gradient(circle at 88% 92%, rgba(246, 208, 188, 0.34), transparent 46%),
+        linear-gradient(170deg, #fffcf8 0%, #fcf2ea 55%, #f8e8de 100%);
+      color: var(--ink);
+      box-shadow:
+        0 30px 76px rgba(2, 4, 14, 0.84),
+        0 0 0 1px rgba(244, 198, 214, 0.78),
+        inset 0 0 0 8px rgba(255, 250, 244, 0.52),
+        inset 0 0 0 9px rgba(212, 152, 174, 0.34),
+        inset 0 0 28px rgba(196, 134, 148, 0.10);
+      overflow: hidden;
+      transform: translateY(30px) scale(0.95);
+      opacity: 0;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+    }
+    .letter-backdrop.visible .letter-paper { transform: translateY(0) scale(1); opacity: 1; }
+
+    /* Cabecera fija con el detallito del perro salchicha y bot√≥n cerrar */
+    .letter-header {
+      position: relative;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 48px 10px;
+    }
+
+    .letter-close {
+      position: absolute;
+      top: 13px;
+      right: 13px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(194, 128, 154, 0.34);
+      background: rgba(255, 251, 248, 0.82);
+      color: #844e67;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s ease, transform 0.16s ease;
+    }
+    .letter-close:hover { background: #fde9f2; transform: scale(1.06); }
+
+    .letter-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+    .letter-ornament .line {
+      height: 1px;
+      width: 50px;
+      background: linear-gradient(90deg, transparent, rgba(206, 138, 162, 0.62), transparent);
+    }
+
+    /* Zona desplazable con textura local que acompa√±a el texto en cartas largas */
+    .letter-scroll {
+      position: relative;
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px 28px 34px;
+      background-image: var(--gold-flecks), var(--paper-grain);
+      background-attachment: local;
+      background-size: 160px 160px, 180px 180px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(206, 138, 168, 0.45) transparent;
+    }
+    .letter-scroll::-webkit-scrollbar { width: 5px; }
+    .letter-scroll::-webkit-scrollbar-thumb { background: rgba(206, 138, 168, 0.45); border-radius: 999px; }
+
+    /* Letra ligada manuscrita c√≥moda para leer en m√≥vil */
+    .letter-body {
+      font-family: "Dancing Script", "Snell Roundhand", "Apple Chancery", cursive;
+      font-weight: 500;
+      font-size: clamp(23px, 5.6vw, 27px);
+      line-height: 1.66;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .letter-body p { margin-bottom: 1em; }
+    .letter-body p:last-child { margin-bottom: 0; }
+    .letter-body p.letter-greeting {
+      font-weight: 700;
+      font-size: clamp(26px, 6.2vw, 31px);
+      color: #8f3d64;
+      margin-bottom: 0.7em;
+    }
+
+    .letter-sign {
+      margin-top: 22px;
+      text-align: right;
+      font-family: "Dancing Script", "Snell Roundhand", "Apple Chancery", cursive;
+      font-weight: 700;
+      font-size: clamp(26px, 6.2vw, 31px);
+      line-height: 1.38;
+      color: #8f3d64;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .letter-sign .sign-pre {
+      display: block;
+      font-weight: 500;
+      font-size: 0.9em;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    /* Aviso suave abajo si la carta es larga y hay m√°s texto por leer */
+    .scroll-cue {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 9px;
+      height: 52px;
+      border-radius: 0 0 10px 10px;
+      background: linear-gradient(to top, rgba(250, 236, 228, 0.96) 28%, rgba(250, 236, 228, 0));
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 7px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .scroll-cue.visible { opacity: 1; }
+    .scroll-cue span {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: #9e5a79;
+      background: rgba(255, 250, 246, 0.88);
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 152, 174, 0.36);
+    }
+
+    .reopen-btn {
+      position: fixed;
+      bottom: max(18%, calc(env(safe-area-inset-bottom, 0px) + 18%));
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      z-index: 16;
+      appearance: none;
+      border: 1px solid rgba(255, 198, 226, 0.48);
+      background: rgba(24, 12, 26, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #ffeaf4;
+      font-family: inherit;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      padding: 10px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    }
+    .reopen-btn.visible { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .reopen-btn:hover { background: rgba(54, 22, 46, 0.84); }
+
+    @media (max-width: 440px) {
+      .letter-scroll { padding: 6px 20px 30px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="skyCanvas"></canvas>
+  <canvas id="sparkCanvas"></canvas>
+
+  <!-- Sobre rosa artesanal con perro salchicha rascable -->
+  <div class="stage">
+    <div class="envelope-shell" id="envelopeShell">
+      <div class="envelope-halo"></div>
+      <div class="envelope">
+        <div class="env-inner"></div>
+
+        <div class="env-letter-peek">
+          <div class="peek-line short"></div>
+          <div class="peek-line full"></div>
+          <div class="peek-line mid"></div>
+          <div class="peek-line full"></div>
+          <div class="peek-line mid"></div>
+        </div>
+
+        <svg class="env-front-svg" viewBox="0 0 384 252" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="leftSide" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f7cde0"/>
+              <stop offset="100%" stop-color="#e9aecb"/>
+            </linearGradient>
+            <linearGradient id="rightSide" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f5c6db"/>
+              <stop offset="100%" stop-color="#e5a4c3"/>
+            </linearGradient>
+            <linearGradient id="botFold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fce1ee"/>
+              <stop offset="100%" stop-color="#ecb3ce"/>
+            </linearGradient>
+          </defs>
+          <polygon points="0,0 192,134 0,252" fill="url(#leftSide)"/>
+          <polygon points="384,0 192,134 384,252" fill="url(#rightSide)"/>
+          <path d="M0,252 L176,126 Q192,115 208,126 L384,252 Z" fill="url(#botFold)"/>
+          <path d="M6,248 L178,128 Q192,119 206,128 L378,248" fill="none" stroke="rgba(255,244,232,0.58)" stroke-width="1.2"/>
+        </svg>
+
+        <div class="env-texture-layer"></div>
+
+        <div class="env-flap-wrap">
+          <div class="env-flap-face front">
+            <svg viewBox="0 0 384 152" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="flapGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fde8f2"/>
+                  <stop offset="68%" stop-color="#f4c2d9"/>
+                  <stop offset="100%" stop-color="#e8a4c4"/>
+                </linearGradient>
+                <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="rgba(232,184,142,0.35)"/>
+                  <stop offset="50%" stop-color="rgba(255,228,188,0.92)"/>
+                  <stop offset="100%" stop-color="rgba(232,184,142,0.35)"/>
+                </linearGradient>
+                <pattern id="flapFlecks" width="120" height="120" patternUnits="userSpaceOnUse">
+                  <circle cx="24" cy="18" r="1.2" fill="#e5ad87" opacity="0.52"/>
+                  <path d="M68 24l3 1-1.3 2.2-2.2-.8z" fill="#f3ca9e" opacity="0.58"/>
+                  <circle cx="102" cy="36" r="1.0" fill="#d99498" opacity="0.46"/>
+                  <path d="M40 66l2.6-1.2.9 2.2-2.6.8z" fill="#e9b48e" opacity="0.50"/>
+                  <circle cx="88" cy="84" r="1.3" fill="#f5d2a4" opacity="0.55"/>
+                  <path d="M18 98l2.5 1.4-1.4 1.8-1.9-1.3z" fill="#de9c9a" opacity="0.44"/>
+                </pattern>
+                <filter id="flapGrain" x="0%" y="0%" width="100%" height="100%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" result="noise"/>
+                  <feColorMatrix type="saturate" values="0" in="noise" result="gray"/>
+                  <feComponentTransfer in="gray" result="soft">
+                    <feFuncA type="linear" slope="0.09"/>
+                  </feComponentTransfer>
+                  <feBlend in="SourceGraphic" in2="soft" mode="multiply"/>
+                </filter>
+              </defs>
+              <path d="M0,12 Q0,0 14,0 L370,0 Q384,0 384,12 L206,142 Q192,152 178,142 Z" fill="url(#flapGrad)" filter="url(#flapGrain)"/>
+              <path d="M0,12 Q0,0 14,0 L370,0 Q384,0 384,12 L206,142 Q192,152 178,142 Z" fill="url(#flapFlecks)"/>
+              <path d="M12,6 L180,132 Q192,141 204,132 L372,6" fill="none" stroke="url(#goldTrim)" stroke-width="1.8"/>
+            </svg>
+          </div>
+          <div class="env-flap-face back">
+            <svg viewBox="0 0 384 152" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,12 Q0,0 14,0 L370,0 Q384,0 384,12 L206,142 Q192,152 178,142 Z" fill="#7c2e54"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="doxie-zone" id="doxieZone">
+          <svg class="doxie-under" viewBox="0 0 240 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="coatGrad" x1="0" y1="0" x2="0.4" y2="1">
+                <stop offset="0%" stop-color="#8b4d32"/>
+                <stop offset="58%" stop-color="#693420"/>
+                <stop offset="100%" stop-color="#4e2415"/>
+              </linearGradient>
+              <linearGradient id="earGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5d2b18"/>
+                <stop offset="100%" stop-color="#3c1a0e"/>
+              </linearGradient>
+              <linearGradient id="tanGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e5aa76"/>
+                <stop offset="100%" stop-color="#c47e49"/>
+              </linearGradient>
+            </defs>
+
+            <path d="M68,74 L68,97 Q68,103 75,103 L79,103 Q83,103 82,97 L80,74 Z" fill="#462013"/>
+            <path d="M167,74 L167,97 Q167,103 174,103 L178,103 Q182,103 181,97 L179,74 Z" fill="#462013"/>
+
+            <path d="M44,54 C30,49 20,40 17,33 C16,30 20,28 23,31 C28,37 36,44 49,47 C74,45 138,44 164,45 C171,33 179,22 193,21 C204,20 211,26 215,32 C222,34 231,36 234,40 C236,44 232,49 225,50 C216,51 208,52 201,56 C198,64 196,72 195,78 L195,100 C195,105 182,105 182,100 L182,81 C176,82 170,80 164,79 L78,79 C72,79 65,80 62,82 L61,100 C61,105 47,105 47,100 L47,80 C41,73 40,62 44,54 Z" fill="url(#coatGrad)"/>
+
+            <path d="M214,44 C221,43 227,44 228,47 C225,50 215,51 208,50 C208,46 211,44 214,44 Z" fill="url(#tanGrad)" opacity="0.9"/>
+            <path d="M185,62 C192,62 196,68 194,79 L182,81 C180,72 181,64 185,62 Z" fill="url(#tanGrad)" opacity="0.88"/>
+            <ellipse cx="188.5" cy="99" rx="6.2" ry="4" fill="url(#tanGrad)"/>
+            <ellipse cx="54" cy="99" rx="6.5" ry="4" fill="url(#tanGrad)"/>
+
+            <path d="M62,51 Q112,48 158,50" fill="none" stroke="rgba(255,216,188,0.28)" stroke-width="3" stroke-linecap="round"/>
+
+            <path d="M170,47 Q183,57 197,57" fill="none" stroke="#ff7cb8" stroke-width="5.2" stroke-linecap="round"/>
+            <path d="M170,47 Q183,57 197,57" fill="none" stroke="#ffc4e0" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M192,61 C192,59 189,58 188,60 C187,58 184,59 184,61 C184,64 188,66.5 188,66.5 C188,66.5 192,64 192,61 Z" fill="#ffd878"/>
+
+            <path d="M186,28 C176,30 169,46 171,60 C172,68 182,70 187,63 C192,55 194,39 191,31 C190,28 188,27 186,28 Z" fill="url(#earGrad)"/>
+            <path d="M184,33 C178,37 174,49 176,58" fill="none" stroke="rgba(255,204,174,0.18)" stroke-width="1.8" stroke-linecap="round"/>
+
+            <ellipse cx="204" cy="31" rx="2.6" ry="1.3" fill="#e5aa76" transform="rotate(-12 204 31)"/>
+            <circle cx="205.5" cy="36" r="3.4" fill="#180d09"/>
+            <circle cx="206.8" cy="34.7" r="1.25" fill="#ffffff"/>
+            <ellipse cx="232.5" cy="40.5" rx="3.4" ry="2.6" fill="#1a0e0a"/>
+            <circle cx="231.5" cy="39.6" r="0.9" fill="rgba(255,255,255,0.55)"/>
+          </svg>
+
+          <canvas id="scratchCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint-wrap" id="hintWrap">
+      <div class="hint-text" id="hintText">Rasca al perro salchicha entero para abrirlo</div>
+      <div class="progress-track">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Carta desplegada (papel artesanal preparado para cartas largas en m√≥vil) -->
+  <div class="letter-backdrop" id="letterBackdrop">
+    <article class="letter-paper" id="letterPaper">
+      <div class="letter-header">
+        <div class="letter-ornament" aria-hidden="true">
+          <span class="line"></span>
+          <svg width="34" height="17" viewBox="0 0 240 120" fill="#c9729b">
+            <path d="M44,54 C30,49 20,40 17,33 C16,30 20,28 23,31 C28,37 36,44 49,47 C74,45 138,44 164,45 C171,33 179,22 193,21 C204,20 211,26 215,32 C222,34 231,36 234,40 C236,44 232,49 225,50 C216,51 208,52 201,56 C198,64 196,72 195,78 L195,100 C195,105 182,105 182,100 L182,81 C176,82 170,80 164,79 L78,79 C72,79 65,80 62,82 L61,100 C61,105 47,105 47,100 L47,80 C41,73 40,62 44,54 Z"/>
+          </svg>
+          <span class="line"></span>
+        </div>
+        <button class="letter-close" id="btnCloseLetter" aria-label="Cerrar carta" title="Ver los fuegos artificiales">‚úï</button>
+      </div>
+
+      <div class="letter-scroll" id="letterScroll">
+        <!-- ===============================================================
+             TEXTO DE TU CARTA: sustituye los p√°rrafos y la firma por los tuyos
+             =============================================================== -->
+        <div class="letter-body" id="letterBody">
+          <p class="letter-greeting">Hola gordiii</p>
+          <p>Com avui no puc estar amb tu en persona, he pensat colar-me una estona a sa teva pantalla i desitjar-te un feli√ß 2027.</p>
+          <p>Vull aprofitar tamb√© per dir-te lo orgull√≥s que estic d'haver conegut a una al¬∑lota tan agradable i carinyosa amb jo.</p>
+          <p>De ver que mai havia conegut a ning√∫ que m'anim√©s i confi√©s tant en jo; pot semblar algo menor, per√≤ √©s una de ses coses que m√©s valor i m√©s admir de tu.</p>
+          <p>A m√©s, me encanta es teu somriure, sa teva veu i, sobretot, es teus ullets, s√≥n preciosos, me qued atabalat quan mir una foto teva jsjs.</p>
+          <p>I me encanta quan me despert (anava a dir pes mat√≠, per√≤ no jajaja) i xerram una estona, i amb petits detalls i missatges m'alegres sa resta des dia.</p>
+          <p>Vull que s√†pigues que pots comptar amb jo per lo que sigui: si necessites ajuda per estudiar, te dedicar√© ses hores que facin falta. Si tens un mal dia i necessites desahogar-te, saps que ho pots fer amb jo. I, sobretot, si necessites una abra√ßada per oblidar-te de tot un moment, saps amb qui pots comptar jsjs.</p>
+          <p>Per aquest 2027 nom√©s deman poder passar-lo amb tu, tant as bons com as mals moments, seguir compartint momentets junts i intentar fer sa teva vida un poquet m√©s feli√ß.</p>
+          <p>Disfruta molt des cap d'any i sa resta de dies per Sevilla, per√≤ torna prest, que aqu√≠ t'espera una abra√ßada i un besito (des llargs jsjsjs).</p>
+        </div>
+
+        <div class="letter-sign" id="letterSign">
+          <span class="sign-pre">Besitoss cuquiiii</span>
+          Adri√† ü¶ß
+        </div>
+      </div>
+
+      <div class="scroll-cue" id="scrollCue" aria-hidden="true">
+        <span>Desliza para seguir leyendo ‚Üì</span>
+      </div>
+    </article>
+  </div>
+
+  <button class="reopen-btn" id="btnReopen">Leer carta</button>
+
+  <script>
+    /* =========================================================================
+       1. NOCHE DE PAR√çS EN FIN DE A√ëO (OPTIMIZADA PARA M√ìVIL VERTICAL Y ESCRITORIO)
+          - En m√≥vil vertical: cielo abierto arriba con luna creciente grande
+            al lado/encima de la Torre Eiffel + fuegos artificiales, sobre rosa
+            en la franja superior-media y abajo 100% visibles la Torre Eiffel
+            (izquierda), la Noria girando (derecha) y el reflejo en el r√≠o.
+          - En escritorio horizontal: Torre Eiffel + luna creciente a su lado
+            a la izquierda, sobre en el centro y Noria iluminada a la derecha.
+       ========================================================================= */
+    const skyCanvas = document.getElementById("skyCanvas");
+    const ctx = skyCanvas.getContext("2d", { alpha: false });
+    const sparkCanvas = document.getElementById("sparkCanvas");
+    const sparkCtx = sparkCanvas.getContext("2d");
+
+    const pixCanvas = document.createElement("canvas");
+    const pixCtx = pixCanvas.getContext("2d");
+    const glowCanvas = document.createElement("canvas");
+    const glowCtx = glowCanvas.getContext("2d");
+    const gridCanvas = document.createElement("canvas");
+    const gridCtx = gridCanvas.getContext("2d");
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+    const hash2 = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123; return n - Math.floor(n); };
+
+    let COLS = 88, ROWS = 152, W = 0, H = 0, DPR = 1, isPortrait = true;
+    let cellStep = 6, gap = 1.0, drawW = 0, drawH = 0, offsetX = 0, offsetY = 0;
+    let imgData = null, buf = null, glowData = null, gBuf = null;
+    let waterRow = 128;
+
+    let stars = [], eiffelSparkles = [];
+    let rockets = [], particles = [], skyFlashes = [], burstFlashes = [], scratchSparks = [];
+    let nextRocketAt = 0, zoneCursor = 0;
+
+    function getSceneLayout() {
+      const aspect = COLS / ROWS;
+      if (isPortrait) {
+        const waterV = 0.84;
+        return {
+          aspect, waterV, sc: 0.64,
+          // Torre Eiffel izquierda totalmente visible bajo el sobre, con la luna creciente a su lado arriba
+          eiffelU: 0.21, eiffelH: 0.365, eiffelWScale: 0.58,
+          moonU: 0.26, moonV: 0.135, moonR: 0.068,
+          // Noria derecha 100% visible bajo el sobre y la barrita
+          wheelU: 0.785, wheelR: 0.118, wheelV: waterV - 0.118 - 0.036
+        };
+      }
+      const sc = clamp(aspect / 1.5, 0.72, 1.04);
+      const waterV = 0.75;
+      return {
+        aspect, waterV, sc,
+        eiffelU: 0.14, eiffelH: 0.58 * (0.86 + 0.14 * sc), eiffelWScale: sc,
+        // Luna creciente grande justo al lado de la Torre Eiffel
+        moonU: 0.305, moonV: 0.175, moonR: 0.088 * (0.78 + 0.22 * sc),
+        wheelU: 0.855, wheelR: 0.192 * sc, wheelV: waterV - 0.192 * sc - 0.058 * sc
+      };
+    }
+
+    function buildGridMask() {
+      gridCanvas.width = Math.floor(W * DPR);
+      gridCanvas.height = Math.floor(H * DPR);
+      gridCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      gridCtx.clearRect(0, 0, W, H);
+      gridCtx.fillStyle = "#04060d";
+      for (let gx = 0; gx <= COLS; gx++) gridCtx.fillRect(offsetX + gx * cellStep - gap * 0.5, 0, gap, H);
+      for (let gy = 0; gy <= ROWS; gy++) gridCtx.fillRect(0, offsetY + gy * cellStep - gap * 0.5, W, gap);
+    }
+
+    function buildSceneElements() {
+      const L = getSceneLayout();
+      waterRow = Math.round(ROWS * L.waterV);
+
+      // Estrellas menos densas y bien repartidas (rejilla estratificada)
+      stars = [];
+      const sxCols = isPortrait ? 6 : 9;
+      const syRows = isPortrait ? 5 : 4;
+      const maxSkyV = isPortrait ? 0.58 : 0.54;
+      for (let cy = 0; cy < syRows; cy++) {
+        for (let cx = 0; cx < sxCols; cx++) {
+          const seed = cy * 17 + cx * 7 + 5;
+          if (hash2(seed, 9.1) < 0.20) continue;
+          const u = (cx + 0.18 + hash2(seed, 1.7) * 0.64) / sxCols;
+          const v = 0.03 + (cy + 0.14 + hash2(seed, 3.3) * 0.72) / syRows * maxSkyV;
+          if (Math.hypot((u - L.moonU) * L.aspect, v - L.moonV) < L.moonR * 1.95) continue;
+          const gx = clamp(Math.round(u * (COLS - 1)), 1, COLS - 2);
+          const gy = clamp(Math.round(v * (ROWS - 1)), 1, waterRow - 14);
+          const hero = hash2(seed, 5.9) > 0.78;
+          const warm = hash2(seed, 8.3) > 0.70;
+          stars.push({
+            gx, gy, hero,
+            col: warm ? [255, 236, 198] : [214, 234, 255],
+            ph: hash2(seed, 12.1) * Math.PI * 2,
+            sp: 1.1 + hash2(seed, 15.7) * 1.5,
+            base: hero ? 0.96 : (0.55 + hash2(seed, 19.4) * 0.35)
+          });
+        }
+      }
+
+      eiffelSparkles = [];
+      for (let i = 0; i < 24; i++) {
+        eiffelSparkles.push({
+          s: 0.07 + hash2(i, 4.1) * 0.80,
+          spread: (hash2(i, 8.7) - 0.5) * 1.45,
+          ph: hash2(i, 13.3) * Math.PI * 2,
+          sp: 3.2 + hash2(i, 17.9) * 3.4
+        });
+      }
+    }
+
+    function resizeAll() {
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      skyCanvas.width = Math.floor(W * DPR);
+      skyCanvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      sparkCanvas.width = Math.floor(W * DPR);
+      sparkCanvas.height = Math.floor(H * DPR);
+      sparkCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      isPortrait = H > W * 1.05;
+      COLS = isPortrait ? 88 : 168;
+      ROWS = isPortrait ? 152 : 100;
+      cellStep = Math.max(W / COLS, H / ROWS);
+      gap = Math.max(0.95, cellStep * 0.16);
+      drawW = COLS * cellStep;
+      drawH = ROWS * cellStep;
+      offsetX = (W - drawW) * 0.5;
+      offsetY = (H - drawH) * 0.5;
+
+      pixCanvas.width = COLS;
+      pixCanvas.height = ROWS;
+      glowCanvas.width = COLS;
+      glowCanvas.height = ROWS;
+      imgData = pixCtx.createImageData(COLS, ROWS);
+      buf = imgData.data;
+      glowData = glowCtx.createImageData(COLS, ROWS);
+      gBuf = glowData.data;
+
+      buildGridMask();
+      buildSceneElements();
+    }
+    window.addEventListener("resize", resizeAll);
+    resizeAll();
+
+    const FW_STYLES = [
+      { type: "peony2", outer: [255, 224, 132], inner: [255, 148, 206], tip: [255, 250, 230] },
+      { type: "willow", outer: [255, 212, 118], inner: [255, 240, 196], tip: [255, 252, 236] },
+      { type: "peony2", outer: [255, 152, 212], inner: [188, 238, 255], tip: [255, 242, 252] },
+      { type: "ring2",  outer: [176, 228, 255], inner: [255, 218, 138], tip: [244, 252, 255] }
+    ];
+
+    function launchFirework(targetGx, targetGy) {
+      let gx, gy;
+      if (targetGx !== undefined) {
+        gx = targetGx;
+        gy = clamp(targetGy, 8, waterRow - 20);
+      } else if (isPortrait) {
+        // En m√≥vil: fuegos principalmente en el cielo superior despejado (junto a la luna)
+        // y alg√∫n estallido detr√°s de los monumentos abajo
+        const pZones = [
+          [0.64, 0.12], [0.80, 0.18], [0.50, 0.10],
+          [0.72, 0.15], [0.46, 0.56], [0.82, 0.12]
+        ];
+        const [zu, zv] = pZones[zoneCursor++ % pZones.length];
+        gx = COLS * clamp(zu + (Math.random() - 0.5) * 0.08, 0.18, 0.88);
+        gy = ROWS * clamp(zv + (Math.random() - 0.5) * 0.04, 0.07, 0.60);
+      } else {
+        const lZones = [0.48, 0.66, 0.56, 0.72, 0.42, 0.62];
+        const zu = lZones[zoneCursor++ % lZones.length];
+        gx = COLS * clamp(zu + (Math.random() - 0.5) * 0.06, 0.22, 0.80);
+        gy = ROWS * (0.14 + Math.random() * 0.22);
+      }
+      const sx = clamp(gx + (Math.random() - 0.5) * 5, 6, COLS - 7);
+      const spec = FW_STYLES[Math.floor(Math.random() * FW_STYLES.length)];
+      const steps = isPortrait ? 38 : 34;
+      rockets.push({
+        x: sx, y: waterRow - 2,
+        tx: gx, ty: gy,
+        vx: (gx - sx) / steps,
+        vy: (gy - (waterRow - 2)) / steps,
+        trail: [],
+        spec, life: 0, maxLife: steps + 2
+      });
+    }
+
+    function explodeFirework(r) {
+      const sp = r.spec;
+      const radScale = isPortrait ? 0.78 : 1.0;
+      skyFlashes.push({ x: r.x, y: r.y, col: sp.outer, alpha: 0.50, rad: (20 + Math.random() * 5) * radScale });
+      burstFlashes.push({ x: r.x, y: r.y, col: sp.tip, life: 1.0 });
+
+      const outerN = sp.type === "willow" ? 40 : sp.type === "ring2" ? 32 : 42;
+      const spScale = isPortrait ? 0.76 : 1.0;
+      for (let i = 0; i < outerN; i++) {
+        const ang = (Math.PI * 2 * i) / outerN + (Math.random() - 0.5) * 0.035;
+        const speed = (sp.type === "ring2" ? 0.50 : sp.type === "willow" ? (0.34 + Math.random() * 0.22) : (0.36 + Math.random() * 0.24)) * spScale;
+        particles.push({
+          x: r.x, y: r.y,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          trail: [],
+          drag: sp.type === "willow" ? 0.968 : 0.958,
+          grav: (sp.type === "willow" ? 0.011 : 0.006) * spScale,
+          alpha: 1,
+          decay: sp.type === "willow" ? 0.0094 : 0.0128,
+          col: sp.outer, tip: sp.tip,
+          glitter: sp.type === "willow" || Math.random() > 0.65,
+          maxTrail: sp.type === "willow" ? 7 : 5
+        });
+      }
+      if (sp.type === "peony2" || sp.type === "ring2") {
+        const innerN = 18;
+        for (let i = 0; i < innerN; i++) {
+          const ang = (Math.PI * 2 * i) / innerN + 0.14;
+          const speed = (sp.type === "ring2" ? 0.28 : (0.18 + Math.random() * 0.10)) * spScale;
+          particles.push({
+            x: r.x, y: r.y,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed,
+            trail: [],
+            drag: 0.955,
+            grav: 0.0046 * spScale,
+            alpha: 1,
+            decay: 0.0148,
+            col: sp.inner, tip: sp.tip,
+            glitter: true,
+            maxTrail: 4
+          });
+        }
+      }
+    }
+
+    function launchSalvo() {
+      const pts = isPortrait
+        ? [[0.48, 0.11], [0.74, 0.14], [0.60, 0.18], [0.84, 0.12], [0.50, 0.56]]
+        : [[0.38, 0.16], [0.50, 0.14], [0.62, 0.18], [0.74, 0.15], [0.46, 0.22]];
+      pts.forEach(([u, v], i) => {
+        setTimeout(() => launchFirework(COLS * u, ROWS * v), i * 210);
+      });
+    }
+
+    function setPix(gx, gy, r, g, b, gl) {
+      if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+      const idx = (gy * COLS + gx) * 4;
+      buf[idx]     = r < 0 ? 0 : r > 255 ? 255 : r;
+      buf[idx + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+      buf[idx + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+      buf[idx + 3] = 255;
+      if (gl > 0.05) {
+        const k = gl > 1 ? 1 : gl;
+        gBuf[idx] = buf[idx] * k; gBuf[idx + 1] = buf[idx + 1] * k; gBuf[idx + 2] = buf[idx + 2] * k; gBuf[idx + 3] = 255;
+      } else {
+        gBuf[idx] = gBuf[idx + 1] = gBuf[idx + 2] = 0; gBuf[idx + 3] = 255;
+      }
+    }
+
+    function blendPix(gx, gy, r, g, b, a, gl) {
+      if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS || a <= 0.01) return;
+      const idx = (gy * COLS + gx) * 4;
+      const k = a > 1 ? 1 : a;
+      buf[idx]     = Math.min(255, buf[idx] * (1 - k) + r * k);
+      buf[idx + 1] = Math.min(255, buf[idx + 1] * (1 - k) + g * k);
+      buf[idx + 2] = Math.min(255, buf[idx + 2] * (1 - k) + b * k);
+      if (gl > 0.04) {
+        const gk = clamp(gl * k, 0, 1);
+        gBuf[idx]     = Math.min(255, gBuf[idx] + r * gk);
+        gBuf[idx + 1] = Math.min(255, gBuf[idx + 1] + g * gk);
+        gBuf[idx + 2] = Math.min(255, gBuf[idx + 2] + b * gk);
+      }
+    }
+
+    function addPix(gx, gy, r, g, b, gl) {
+      if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+      const idx = (gy * COLS + gx) * 4;
+      buf[idx]     = Math.min(255, buf[idx] + r);
+      buf[idx + 1] = Math.min(255, buf[idx + 1] + g);
+      buf[idx + 2] = Math.min(255, buf[idx + 2] + b);
+      if (gl > 0.05) {
+        const k = gl > 1 ? 1 : gl;
+        gBuf[idx]     = Math.min(255, gBuf[idx] + r * k);
+        gBuf[idx + 1] = Math.min(255, gBuf[idx + 1] + g * k);
+        gBuf[idx + 2] = Math.min(255, gBuf[idx + 2] + b * k);
+      }
+    }
+
+    function eiffelHalfWidth(s, wScale) {
+      if (s < 0 || s > 1) return 0;
+      if (s >= 0.90) return lerp(0.006, 0.0025, (s - 0.90) / 0.10) * wScale;
+      if (s >= 0.855) return 0.018 * wScale;
+      if (s >= 0.51) return (0.014 + 0.032 * Math.pow((0.855 - s) / 0.345, 1.55)) * wScale;
+      if (s >= 0.468) return 0.058 * wScale;
+      if (s >= 0.27) return (0.045 + 0.045 * Math.pow((0.468 - s) / 0.198, 1.45)) * wScale;
+      if (s >= 0.228) return 0.100 * wScale;
+      return (0.090 + 0.050 * Math.pow((0.228 - s) / 0.228, 1.35)) * wScale;
+    }
+
+    // Tipograf√≠a pixel-art 5√ó7 para "FELIZ 2027" brillando sobre el agua
+    const PIX_FONT = {
+      F: ["11111","10000","10000","11110","10000","10000","10000"],
+      E: ["11111","10000","10000","11110","10000","10000","11111"],
+      L: ["10000","10000","10000","10000","10000","10000","11111"],
+      I: ["111","010","010","010","010","010","111"],
+      Z: ["11111","00001","00010","00100","01000","10000","11111"],
+      "2": ["01110","10001","00001","00110","01000","10000","11111"],
+      "0": ["01110","10001","10011","10101","11001","10001","01110"],
+      "7": ["11111","00001","00010","00100","01000","01000","01000"],
+      " ": ["000","000","000","000","000","000","000"]
+    };
+
+    function drawWaterGreeting(t) {
+      const text = "FELIZ 2027";
+      const scale = (!isPortrait && COLS >= 145) ? 2 : 1;
+      let totalW = 0;
+      for (let i = 0; i < text.length; i++) {
+        totalW += PIX_FONT[text[i]][0].length + (i < text.length - 1 ? 1 : 0);
+      }
+      const scaledW = totalW * scale;
+      const scaledH = 7 * scale;
+      const startX = Math.floor((COLS - scaledW) * 0.5);
+      const waterH = ROWS - waterRow;
+      const startY = waterRow + Math.max(2, Math.floor((waterH - scaledH) * 0.36));
+
+      // Suave oscurecimiento detr√°s de las letras para m√°xima legibilidad sobre los reflejos
+      for (let y = startY - 1; y <= startY + scaledH + 1; y++) {
+        if (y <= waterRow || y >= ROWS) continue;
+        for (let x = startX - 2; x <= startX + scaledW + 1; x++) {
+          if (x < 0 || x >= COLS) continue;
+          const idx = (y * COLS + x) * 4;
+          buf[idx] *= 0.62; buf[idx + 1] *= 0.64; buf[idx + 2] *= 0.72;
+        }
+      }
+
+      let cursorX = startX;
+      for (let c = 0; c < text.length; c++) {
+        const glyph = PIX_FONT[text[c]];
+        const gw = glyph[0].length;
+        for (let row = 0; row < 7; row++) {
+          for (let col = 0; col < gw; col++) {
+            if (glyph[row][col] !== "1") continue;
+            const shimmer = 0.84 + 0.16 * Math.sin(t * 2.2 - (cursorX + col * scale) * 0.14 + row * 0.35);
+            const warmMix = row / 6;
+            const lr = lerp(255, 255, warmMix) * shimmer;
+            const lg = lerp(244, 212, warmMix) * shimmer;
+            const lb = lerp(206, 152, warmMix) * shimmer;
+            const gl = 0.78 * shimmer;
+
+            for (let sy = 0; sy < scale; sy++) {
+              for (let sx = 0; sx < scale; sx++) {
+                const px = cursorX + col * scale + sx;
+                const py = startY + row * scale + sy;
+                if (py > waterRow && py < ROWS) {
+                  blendPix(px, py, lr, lg, lb, 0.94, gl);
+                }
+                // Reflejo invertido y ondulante suavemente debajo de cada letra en el agua
+                const reflY = startY + scaledH + (scaledH - 1 - (row * scale + sy)) * 0.55 + 1;
+                const ry = Math.round(reflY);
+                if (ry > waterRow && ry < ROWS) {
+                  const ripX = Math.round(Math.sin(t * 2.6 + ry * 1.1 + px * 0.18) * 0.75);
+                  const fade = clamp(1 - (ry - (startY + scaledH)) / Math.max(4, waterH * 0.45), 0, 1);
+                  addPix(px + ripX, ry, lr * 0.28 * fade, lg * 0.25 * fade, lb * 0.22 * fade, 0.22 * fade);
+                }
+              }
+            }
+          }
+        }
+        cursorX += (gw + 1) * scale;
+      }
+    }
+
+    function renderSky(now) {
+      requestAnimationFrame(renderSky);
+      const t = now * 0.001;
+      const L = getSceneLayout();
+      const { aspect, waterV, sc, eiffelU, eiffelH, eiffelWScale, moonU, moonV, moonR, wheelU, wheelR, wheelV } = L;
+
+      // 1) CIELO, LUNA CRECIENTE JUNTO A LA TORRE EIFFEL, ORILLA Y R√çO
+      for (let gy = 0; gy < ROWS; gy++) {
+        const rowOff = gy * COLS;
+        const v = (gy + 0.5) / ROWS;
+        for (let gx = 0; gx < COLS; gx++) {
+          const idx = (rowOff + gx) * 4;
+          const u = (gx + 0.5) / COLS;
+          let r = 0, g = 0, b = 0, gl = 0;
+
+          if (gy < waterRow) {
+            const k = gy / waterRow;
+            if (k < 0.62) {
+              const f = k / 0.62;
+              r = lerp(4, 12, f); g = lerp(7, 20, f); b = lerp(22, 50, f);
+            } else {
+              const f = (k - 0.62) / 0.38;
+              r = lerp(12, 34, f); g = lerp(20, 34, f); b = lerp(50, 74, f);
+            }
+
+            // Resplandor c√°lido detr√°s de la Torre Eiffel y la Noria
+            const dEifGlow = Math.hypot((u - eiffelU) * aspect, (v - (waterV - eiffelH * 0.35)) * 0.9);
+            if (dEifGlow < 0.34 * sc) {
+              const eg = Math.pow(1 - dEifGlow / (0.34 * sc), 2.2) * 0.34;
+              r += 210 * eg; g += 145 * eg; b += 72 * eg;
+            }
+            const dWhGlow = Math.hypot((u - wheelU) * aspect, v - wheelV);
+            if (dWhGlow < wheelR * 1.75) {
+              const wg = Math.pow(1 - dWhGlow / (wheelR * 1.75), 2.2) * 0.28;
+              r += 195 * wg; g += 140 * wg; b += 175 * wg;
+            }
+
+            // Haz de luz giratorio desde la cima de la Torre Eiffel
+            const beaconV = waterV - eiffelH * 0.90;
+            const bdx = (u - eiffelU) * aspect, bdy = v - beaconV;
+            const bDist = Math.hypot(bdx, bdy);
+            const maxBeam = isPortrait ? 0.42 : 0.62;
+            if (bDist > 0.012 && bDist < maxBeam) {
+              const beamAng = Math.sin(t * 0.42) * 0.45 - 0.08;
+              const ang = Math.atan2(bdy, bdx);
+              const da = Math.min(
+                Math.abs(Math.atan2(Math.sin(ang - beamAng), Math.cos(ang - beamAng))),
+                Math.abs(Math.atan2(Math.sin(ang - (beamAng + Math.PI)), Math.cos(ang - (beamAng + Math.PI))))
+              );
+              const cone = 0.026 + bDist * 0.055;
+              if (da < cone) {
+                const bi = (1 - da / cone) * Math.pow(1 - bDist / maxBeam, 1.5) * 0.24;
+                r += 255 * bi; g += 226 * bi; b += 160 * bi; gl = Math.max(gl, bi * 0.62);
+              }
+            }
+
+            // LUNA CRECIENTE GRANDE Y BONITA (al lado / encima de la Torre Eiffel)
+            const dxM = (u - moonU) * aspect, dyM = v - moonV;
+            const dMoon = Math.hypot(dxM, dyM);
+            if (dMoon < moonR * 4.2) {
+              const hOuter = Math.pow(1 - dMoon / (moonR * 4.2), 2.5);
+              r += 68 * hOuter; g += 90 * hOuter; b += 146 * hOuter; gl = Math.max(gl, hOuter * 0.44);
+            }
+            if (dMoon < moonR * 1.45) {
+              const hInner = Math.pow(1 - dMoon / (moonR * 1.45), 2.1);
+              r += 58 * hInner; g += 72 * hInner; b += 108 * hInner; gl = Math.max(gl, hInner * 0.48);
+            }
+            if (dMoon < moonR * 1.04) {
+              const outerA = smoothstep(moonR * 1.02, moonR * 0.86, dMoon);
+              const dCut = Math.hypot(dxM - moonR * 0.34, dyM + moonR * 0.19);
+              const cutA = smoothstep(moonR * 0.78, moonR * 0.90, dCut);
+              const cMask = outerA * cutA;
+              if (cMask > 0.01) {
+                const belly = clamp((dCut - moonR * 0.80) / (moonR * 0.55), 0, 1);
+                r = lerp(r, lerp(228, 252, belly), cMask);
+                g = lerp(g, lerp(236, 248, belly), cMask);
+                b = lerp(b, lerp(255, 232, belly), cMask);
+                gl = Math.max(gl, cMask * 0.94);
+              }
+            }
+
+            // Resplandor de los fuegos artificiales en el cielo
+            for (let f = 0; f < skyFlashes.length; f++) {
+              const fl = skyFlashes[f];
+              const d = Math.hypot(gx - fl.x, gy - fl.y);
+              if (d < fl.rad) {
+                const amt = Math.pow(1 - d / fl.rad, 2) * fl.alpha;
+                r += fl.col[0] * amt; g += fl.col[1] * amt; b += fl.col[2] * amt;
+                gl = Math.max(gl, amt * 0.68);
+              }
+            }
+
+            // Orilla limpia del r√≠o con farolas espaciadas
+            const quayH = (u > 0.32 && u < 0.68)
+              ? 2 + Math.floor(1.2 + Math.sin(u * 26) * 0.8 + Math.cos(u * 13) * 0.6)
+              : 2;
+            if (gy >= waterRow - quayH) {
+              r = 9; g = 13; b = 26; gl = 0;
+              if (gy === waterRow - 2 && gx % 8 === 4) {
+                r = 255; g = 224; b = 154; gl = 0.86;
+              } else if (gy === waterRow - 1) {
+                r = 6; g = 9; b = 20;
+              }
+            }
+          } else {
+            // AGUA DEL R√çO REFLEJANDO TORRE EIFFEL, NORIA, LUNA Y FUEGOS
+            const dyW = gy - waterRow;
+            const wk = dyW / Math.max(1, ROWS - waterRow);
+            r = lerp(11, 4, wk); g = lerp(18, 7, wk); b = lerp(42, 18, wk);
+
+            const rip = Math.sin(dyW * 1.15 - t * 2.0 + gx * 0.22) * 0.007 * (0.35 + wk);
+            const ru = u + rip;
+            const wave = 0.50 + 0.50 * Math.sin(dyW * 1.55 - t * 2.5 + gx * 0.28);
+
+            const eReflW = (0.095 - wk * 0.048) * eiffelWScale;
+            const dEifR = Math.abs((ru - eiffelU) * aspect);
+            if (dEifR < eReflW && wk < 0.90) {
+              const ei = Math.pow(1 - dEifR / eReflW, 1.35) * (1 - wk * 0.72) * wave;
+              r += 235 * ei * 0.62; g += 176 * ei * 0.62; b += 92 * ei * 0.62;
+              gl = Math.max(gl, ei * 0.50);
+            }
+
+            const wReflW = wheelR * (1.02 - wk * 0.22);
+            const dWhR = Math.abs((ru - wheelU) * aspect);
+            if (dWhR < wReflW && wk < 0.86) {
+              const wi = Math.pow(1 - dWhR / wReflW, 1.35) * (1 - wk * 0.72) * wave;
+              r += 235 * wi * 0.44; g += 175 * wi * 0.44; b += 205 * wi * 0.44;
+              gl = Math.max(gl, wi * 0.36);
+            }
+
+            const moonReflW = moonR * (0.80 + wk * 0.60);
+            const dMoonR = Math.abs((ru - moonU) * aspect);
+            if (dMoonR < moonReflW) {
+              const mi = Math.pow(1 - dMoonR / moonReflW, 1.40) * (0.45 + 0.55 * Math.sin(dyW * 1.7 - t * 2.9)) * (1 - wk * 0.35);
+              r = lerp(r, 232, mi * 0.62); g = lerp(g, 240, mi * 0.64); b = lerp(b, 255, mi * 0.68);
+              gl = Math.max(gl, mi * 0.48);
+            }
+
+            const lampGx = clamp(Math.round(ru * COLS), 0, COLS - 1);
+            if (lampGx % 8 === 4 && wk < 0.58) {
+              const ls = (1 - wk / 0.58) * wave;
+              r += 195 * ls * 0.48; g += 155 * ls * 0.48; b += 92 * ls * 0.48;
+              gl = Math.max(gl, ls * 0.34);
+            }
+
+            for (let f = 0; f < skyFlashes.length; f++) {
+              const fl = skyFlashes[f];
+              const dx = Math.abs((ru * COLS) - fl.x);
+              if (dx < fl.rad * 0.90) {
+                const amt = (1 - dx / (fl.rad * 0.90)) * fl.alpha * (1 - wk * 0.34) * (0.52 + 0.48 * Math.sin(dyW * 1.65 - t * 3.3));
+                r += fl.col[0] * amt * 0.88; g += fl.col[1] * amt * 0.88; b += fl.col[2] * amt * 0.88;
+                gl = Math.max(gl, amt * 0.68);
+              }
+            }
+          }
+
+          buf[idx]     = r > 255 ? 255 : r;
+          buf[idx + 1] = g > 255 ? 255 : g;
+          buf[idx + 2] = b > 255 ? 255 : b;
+          buf[idx + 3] = 255;
+          if (gl > 0.05) {
+            const k = gl > 1 ? 1 : gl;
+            gBuf[idx] = buf[idx] * k; gBuf[idx + 1] = buf[idx + 1] * k; gBuf[idx + 2] = buf[idx + 2] * k; gBuf[idx + 3] = 255;
+          } else {
+            gBuf[idx] = gBuf[idx + 1] = gBuf[idx + 2] = 0; gBuf[idx + 3] = 255;
+          }
+        }
+      }
+
+      // 2) ESTRELLAS REPARTIDAS
+      for (let i = 0; i < stars.length; i++) {
+        const st = stars[i];
+        const tw = st.base * (0.52 + 0.48 * Math.sin(t * st.sp + st.ph));
+        addPix(st.gx, st.gy, st.col[0] * tw, st.col[1] * tw, st.col[2] * tw, st.hero ? tw * 0.82 : tw * 0.35);
+        if (st.hero) {
+          const arm = tw * 0.34;
+          addPix(st.gx - 1, st.gy, st.col[0] * arm, st.col[1] * arm, st.col[2] * arm, arm * 0.4);
+          addPix(st.gx + 1, st.gy, st.col[0] * arm, st.col[1] * arm, st.col[2] * arm, arm * 0.4);
+          addPix(st.gx, st.gy - 1, st.col[0] * arm, st.col[1] * arm, st.col[2] * arm, arm * 0.4);
+          addPix(st.gx, st.gy + 1, st.col[0] * arm, st.col[1] * arm, st.col[2] * arm, arm * 0.4);
+        }
+      }
+
+      // 3) FUEGOS ARTIFICIALES CON COLAS LARGAS Y DOBLE N√öCLEO
+      for (let i = skyFlashes.length - 1; i >= 0; i--) {
+        skyFlashes[i].alpha *= 0.93;
+        if (skyFlashes[i].alpha < 0.015) skyFlashes.splice(i, 1);
+      }
+      for (let i = burstFlashes.length - 1; i >= 0; i--) {
+        const bf = burstFlashes[i];
+        const bx = Math.round(bf.x), by = Math.round(bf.y), a = bf.life;
+        addPix(bx, by, bf.col[0] * a, bf.col[1] * a, bf.col[2] * a, a);
+        for (let k = 1; k <= 3; k++) {
+          const f = a * (1 - k * 0.28);
+          addPix(bx + k, by, bf.col[0] * f, bf.col[1] * f, bf.col[2] * f, f * 0.8);
+          addPix(bx - k, by, bf.col[0] * f, bf.col[1] * f, bf.col[2] * f, f * 0.8);
+          addPix(bx, by + k, bf.col[0] * f, bf.col[1] * f, bf.col[2] * f, f * 0.8);
+          addPix(bx, by - k, bf.col[0] * f, bf.col[1] * f, bf.col[2] * f, f * 0.8);
+        }
+        bf.life -= 0.14;
+        if (bf.life <= 0) burstFlashes.splice(i, 1);
+      }
+
+      if (now > nextRocketAt) {
+        launchFirework();
+        if (Math.random() < 0.34) setTimeout(() => launchFirework(), 380);
+        nextRocketAt = now + 1350 + Math.random() * 1200;
+      }
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.trail.push([r.x, r.y]);
+        if (r.trail.length > 8) r.trail.shift();
+        r.x += r.vx; r.y += r.vy; r.vy += 0.0055; r.life++;
+        for (let k = 0; k < r.trail.length; k++) {
+          const f = (k + 1) / r.trail.length;
+          addPix(Math.round(r.trail[k][0]), Math.round(r.trail[k][1]), 255 * f * f, 226 * f * f, 174 * f * f, 0.72 * f);
+        }
+        addPix(Math.round(r.x), Math.round(r.y), 255, 252, 240, 1.0);
+        if (r.life >= r.maxLife || r.y <= r.ty) {
+          explodeFirework(r);
+          rockets.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.trail.push([p.x, p.y]);
+        if (p.trail.length > p.maxTrail) p.trail.shift();
+        p.vx *= p.drag; p.vy = p.vy * p.drag + p.grav;
+        p.x += p.vx; p.y += p.vy; p.alpha -= p.decay;
+        if (p.alpha <= 0.02) { particles.splice(i, 1); continue; }
+        const tw = p.glitter ? (0.55 + 0.45 * Math.sin(t * 26 + i * 1.9)) : 1;
+        const a = clamp(p.alpha * tw, 0, 1);
+
+        for (let k = 0; k < p.trail.length; k++) {
+          const frac = (k + 1) / (p.trail.length + 1);
+          const ta = a * frac * frac * 0.72;
+          const tx = Math.round(p.trail[k][0]), ty = Math.round(p.trail[k][1]);
+          if (ty < waterRow) addPix(tx, ty, p.col[0] * ta, p.col[1] * ta, p.col[2] * ta, ta * 0.70);
+        }
+        const px = Math.round(p.x), py = Math.round(p.y);
+        if (py < waterRow) {
+          const hot = clamp(p.alpha * 1.15, 0, 1);
+          addPix(px, py, lerp(p.col[0], p.tip[0], hot * 0.55) * a, lerp(p.col[1], p.tip[1], hot * 0.55) * a, lerp(p.col[2], p.tip[2], hot * 0.55) * a, a * 0.98);
+          if (a > 0.45 && i % 3 === 0) {
+            const ry = waterRow + Math.round((waterRow - py) * 0.24);
+            if (ry < ROWS) addPix(px + Math.round(Math.sin(t * 4 + i)), ry, p.col[0] * a * 0.34, p.col[1] * a * 0.34, p.col[2] * a * 0.34, a * 0.25);
+          }
+        }
+      }
+
+      // 4) TORRE EIFFEL (IZQUIERDA)
+      const eMinX = Math.max(0, Math.floor((eiffelU - 0.16 * eiffelWScale / aspect) * COLS));
+      const eMaxX = Math.min(COLS - 1, Math.ceil((eiffelU + 0.16 * eiffelWScale / aspect) * COLS));
+      const eTopY = Math.max(0, Math.floor((waterV - eiffelH) * ROWS) - 1);
+      for (let gy = eTopY; gy < waterRow; gy++) {
+        const v = (gy + 0.5) / ROWS;
+        const s = (waterV - v) / eiffelH;
+        if (s < 0 || s > 1) continue;
+        const hw = eiffelHalfWidth(s, eiffelWScale);
+        const isDeck1 = s >= 0.228 && s <= 0.270;
+        const isDeck2 = s >= 0.468 && s <= 0.510;
+        const isTopDeck = s >= 0.855 && s <= 0.902;
+
+        for (let gx = eMinX; gx <= eMaxX; gx++) {
+          const dx = ((gx + 0.5) / COLS - eiffelU) * aspect;
+          const adx = Math.abs(dx);
+          if (adx > hw) continue;
+
+          if (s < 0.188) {
+            const ax = adx / (0.072 * eiffelWScale), ay = s / 0.188;
+            if (ax * ax + ay * ay < 0.95) continue;
+          }
+          if (s > 0.276 && s < 0.462 && adx < hw * 0.34 * (1 - (s - 0.276) / 0.22)) continue;
+
+          const edgeRatio = hw > 0.001 ? adx / hw : 0;
+          const centerLit = 1 - edgeRatio * 0.65;
+          let r = lerp(52, 178, centerLit), g = lerp(34, 122, centerLit), b = lerp(28, 66, centerLit), gl = 0.22 * centerLit;
+          if (edgeRatio > 0.80 && !isDeck1 && !isDeck2) { r *= 0.72; g *= 0.70; b *= 0.76; gl *= 0.5; }
+          if (s < 0.20) {
+            const ax = adx / (0.072 * eiffelWScale), ay = s / 0.188, ar2 = ax * ax + ay * ay;
+            if (ar2 >= 0.95 && ar2 < 1.24) { r = 248; g = 204; b = 128; gl = 0.62; }
+          }
+          if (isDeck1 || isDeck2) {
+            const isB = isDeck1 ? (s > 0.240 && s < 0.258) : (s > 0.480 && s < 0.498);
+            if (isB) { r = 255; g = 228; b = 158; gl = 0.82; }
+            else { r = 92; g = 62; b = 42; gl = 0.16; }
+          }
+          if (isTopDeck) { r = 255; g = 232; b = 172; gl = 0.85; }
+          if (s > 0.902) { r = s > 0.96 ? 255 : 220; g = s > 0.96 ? 242 : 185; b = s > 0.96 ? 200 : 126; gl = s > 0.96 ? 0.95 : 0.45; }
+          setPix(gx, gy, r, g, b, gl);
+        }
+      }
+      for (let i = 0; i < eiffelSparkles.length; i++) {
+        const sp = eiffelSparkles[i], pulse = Math.pow(Math.max(0, Math.sin(t * sp.sp + sp.ph)), 5);
+        if (pulse < 0.12) continue;
+        const hw = eiffelHalfWidth(sp.s, eiffelWScale) * 0.72;
+        addPix(Math.round((eiffelU + (sp.spread * hw) / aspect) * COLS), Math.round((waterV - sp.s * eiffelH) * ROWS), 255 * pulse, 244 * pulse, 210 * pulse, pulse * 0.95);
+      }
+
+      // 5) NORIA ILUMINADA (DERECHA)
+      const wSpin = t * 0.18;
+      const wMinX = Math.max(0, Math.floor((wheelU - (wheelR + 0.03) / aspect) * COLS));
+      const wMaxX = Math.min(COLS - 1, Math.ceil((wheelU + (wheelR + 0.03) / aspect) * COLS));
+      const wMinY = Math.max(0, Math.floor((wheelV - wheelR - 0.03) * ROWS));
+
+      for (let gy = Math.floor(wheelV * ROWS); gy < waterRow; gy++) {
+        const v = (gy + 0.5) / ROWS;
+        const frac = clamp((v - wheelV) / Math.max(0.01, waterV - wheelV), 0, 1);
+        const legX = frac * wheelR * 0.58;
+        for (let gx = wMinX; gx <= wMaxX; gx++) {
+          const dx = ((gx + 0.5) / COLS - wheelU) * aspect;
+          const dLeg = Math.min(Math.abs(dx - legX), Math.abs(dx + legX));
+          if (dLeg < 0.0085 * (isPortrait ? 0.85 : sc)) {
+            const c = 1 - dLeg / (0.0085 * (isPortrait ? 0.85 : sc));
+            blendPix(gx, gy, lerp(28, 64, c), lerp(36, 78, c), lerp(68, 118, c), 0.95, 0.10);
+          }
+          if (gy >= waterRow - 3 && Math.abs(dx) < wheelR * 0.56) {
+            if (gy === waterRow - 3) blendPix(gx, gy, 255, 220, 152, 0.85, 0.65);
+            else blendPix(gx, gy, 18, 24, 46, 0.95, 0);
+          }
+        }
+      }
+
+      const rInner = wheelR * 0.72;
+      const rimThick = isPortrait ? 0.0068 : Math.max(0.0085, 0.010 * sc);
+      for (let gy = wMinY; gy < waterRow; gy++) {
+        const dy = (gy + 0.5) / ROWS - wheelV;
+        for (let gx = wMinX; gx <= wMaxX; gx++) {
+          const dx = ((gx + 0.5) / COLS - wheelU) * aspect;
+          const dist = Math.hypot(dx, dy);
+          if (dist > wheelR + rimThick * 1.4) continue;
+
+          if (dist > wheelR * 0.12 && dist < wheelR - rimThick * 0.4) {
+            const ang = Math.atan2(dy, dx) - wSpin;
+            const spokeD = dist * Math.abs(Math.sin(ang * 6));
+            const sWidth = isPortrait ? 0.0038 : Math.max(0.0046, 0.0052 * sc);
+            if (spokeD < sWidth) blendPix(gx, gy, 185, 204, 240, (1 - spokeD / sWidth) * 0.52, 0.25);
+          }
+
+          const dIn = Math.abs(dist - rInner);
+          if (dIn < rimThick * 0.68) blendPix(gx, gy, 214, 210, 238, (1 - dIn / (rimThick * 0.68)) * 0.78, 0.40);
+
+          const dOut = Math.abs(dist - wheelR);
+          if (dOut < rimThick) {
+            const oa = smoothstep(rimThick, 0, dOut);
+            const led = 0.72 + 0.28 * Math.sin((Math.atan2(dy, dx) - wSpin) * 16);
+            blendPix(gx, gy, 255 * led, (226 + 18 * led) * 0.96, (186 + 38 * led) * 0.95, clamp(oa * 1.15, 0, 1), 0.78 * oa);
+          }
+
+          if (dist < wheelR * 0.135) {
+            const ha = smoothstep(wheelR * 0.135, wheelR * 0.03, dist);
+            const core = dist < wheelR * 0.07;
+            blendPix(gx, gy, 255, core ? 236 : 168, core ? 186 : 210, ha, core ? 0.92 : 0.65);
+          }
+        }
+      }
+
+      const numCabins = isPortrait ? 14 : 16;
+      for (let c = 0; c < numCabins; c++) {
+        const ang = (Math.PI * 2 * c) / numCabins + wSpin;
+        const cgx = Math.round((wheelU + (Math.cos(ang) * wheelR) / aspect) * COLS);
+        const cgy = Math.round((wheelV + Math.sin(ang) * wheelR + wheelR * 0.06) * ROWS);
+        if (cgy >= waterRow - 1) continue;
+        const isPink = c % 2 === 1;
+        const cr = 255, cg = isPink ? 176 : 228, cb = isPink ? 218 : 158;
+        setPix(cgx, cgy, cr, cg, cb, 0.88);
+        blendPix(cgx + 1, cgy, cr, cg, cb, 0.78, 0.68);
+        blendPix(cgx, cgy + 1, cr * 0.82, cg * 0.82, cb * 0.82, 0.85, 0.45);
+        blendPix(cgx + 1, cgy + 1, cr * 0.78, cg * 0.78, cb * 0.78, 0.72, 0.38);
+      }
+
+      // 6) "FELIZ 2027" LUMINOSO Y REFLEJADO SOBRE EL AGUA ABAJO
+      drawWaterGreeting(t);
+
+      pixCtx.putImageData(imgData, 0, 0);
+      ctx.fillStyle = "#04060d";
+      ctx.fillRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(pixCanvas, offsetX, offsetY, drawW, drawH);
+      ctx.drawImage(gridCanvas, 0, 0, W, H);
+
+      glowCtx.putImageData(glowData, 0, 0);
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.imageSmoothingEnabled = true;
+      ctx.filter = `blur(${Math.max(5, Math.round(cellStep * 1.25))}px)`;
+      ctx.globalAlpha = 0.72;
+      ctx.drawImage(glowCanvas, offsetX, offsetY, drawW, drawH);
+      ctx.filter = "none";
+      ctx.restore();
+
+      sparkCtx.clearRect(0, 0, W, H);
+      for (let i = scratchSparks.length - 1; i >= 0; i--) {
+        const sp = scratchSparks[i];
+        sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.06; sp.alpha -= sp.decay;
+        if (sp.alpha <= 0.01) { scratchSparks.splice(i, 1); continue; }
+        sparkCtx.globalAlpha = sp.alpha;
+        sparkCtx.fillStyle = sp.color;
+        sparkCtx.beginPath();
+        sparkCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        sparkCtx.fill();
+      }
+      sparkCtx.globalAlpha = 1;
+    }
+
+    setTimeout(() => launchFirework(COLS * (isPortrait ? 0.68 : 0.50), ROWS * (isPortrait ? 0.13 : 0.19)), 240);
+    setTimeout(() => launchFirework(COLS * (isPortrait ? 0.80 : 0.66), ROWS * (isPortrait ? 0.17 : 0.16)), 820);
+    requestAnimationFrame(renderSky);
+
+    skyCanvas.addEventListener("pointerdown", (e) => {
+      const gx = (e.clientX - offsetX) / cellStep;
+      const gy = (e.clientY - offsetY) / cellStep;
+      if (gy < waterRow - 6) launchFirework(gx, gy);
+    });
+
+    /* =========================================================================
+       2. PERRO SALCHICHA RASCABLE COMPLETO (~91%) + APERTURA 3D + SCROLL LARGO
+       ========================================================================= */
+    const DOXIE_PATH_STR =
+      "M44,54 C30,49 20,40 17,33 C16,30 20,28 23,31 C28,37 36,44 49,47 C74,45 138,44 164,45 " +
+      "C171,33 179,22 193,21 C204,20 211,26 215,32 C222,34 231,36 234,40 C236,44 232,49 225,50 " +
+      "C216,51 208,52 201,56 C198,64 196,72 195,78 L195,100 C195,105 182,105 182,100 L182,81 " +
+      "C176,82 170,80 164,79 L78,79 C72,79 65,80 62,82 L61,100 C61,105 47,105 47,100 L47,80 " +
+      "C41,73 40,62 44,54 Z";
+
+    const envelopeShell = document.getElementById("envelopeShell");
+    const scratchCanvas = document.getElementById("scratchCanvas");
+    const sCtx = scratchCanvas.getContext("2d", { willReadFrequently: true });
+    const progressBar = document.getElementById("progressBar");
+    const hintWrap = document.getElementById("hintWrap");
+    const hintText = document.getElementById("hintText");
+    const letterBackdrop = document.getElementById("letterBackdrop");
+    const letterScroll = document.getElementById("letterScroll");
+    const scrollCue = document.getElementById("scrollCue");
+    const btnCloseLetter = document.getElementById("btnCloseLetter");
+    const btnReopen = document.getElementById("btnReopen");
+
+    let sW = 220, sH = 110, sDPR = 1;
+    let isScratching = false, lastPt = null, unlocked = false, checkCounter = 0;
+    let baseOpaquePixels = 1;
+
+    function updateScrollCue() {
+      const hasMore = letterScroll.scrollHeight - letterScroll.clientHeight - letterScroll.scrollTop > 22;
+      scrollCue.classList.toggle("visible", hasMore);
+    }
+    letterScroll.addEventListener("scroll", updateScrollCue, { passive: true });
+    window.addEventListener("resize", updateScrollCue);
+
+    function playOpenChime() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ac = new AC();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = ac.createOscillator(), gain = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, ac.currentTime + i * 0.085);
+          gain.gain.setValueAtTime(0.0001, ac.currentTime + i * 0.085);
+          gain.gain.exponentialRampToValueAtTime(0.055, ac.currentTime + i * 0.085 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + i * 0.085 + 0.72);
+          osc.connect(gain); gain.connect(ac.destination);
+          osc.start(ac.currentTime + i * 0.085);
+          osc.stop(ac.currentTime + i * 0.085 + 0.78);
+        });
+      } catch (_) {}
+    }
+
+    function initScratchDoxie() {
+      sW = Math.max(150, Math.round(scratchCanvas.offsetWidth || 220));
+      sH = Math.max(75, Math.round(scratchCanvas.offsetHeight || 110));
+      sDPR = Math.min(window.devicePixelRatio || 1, 2);
+      scratchCanvas.width = Math.round(sW * sDPR);
+      scratchCanvas.height = Math.round(sH * sDPR);
+      sCtx.setTransform(sDPR, 0, 0, sDPR, 0, 0);
+      sCtx.globalCompositeOperation = "source-over";
+      sCtx.clearRect(0, 0, sW, sH);
+
+      sCtx.save();
+      sCtx.scale(sW / 240, sH / 120);
+      const dogPath = new Path2D(DOXIE_PATH_STR);
+
+      const grad = sCtx.createLinearGradient(15, 20, 235, 105);
+      grad.addColorStop(0.0, "#cf926e");
+      grad.addColorStop(0.24, "#f7d4be");
+      grad.addColorStop(0.48, "#de9fa8");
+      grad.addColorStop(0.72, "#ffe2c6");
+      grad.addColorStop(1.0, "#ce8a9e");
+      sCtx.fillStyle = grad;
+      sCtx.fill(dogPath);
+
+      sCtx.save();
+      sCtx.clip(dogPath);
+      for (let i = 0; i < 85; i++) {
+        const y = 18 + i * 1.1;
+        sCtx.strokeStyle = i % 2 === 0 ? "rgba(255, 250, 245, 0.16)" : "rgba(130, 62, 82, 0.10)";
+        sCtx.lineWidth = 0.85;
+        sCtx.beginPath();
+        sCtx.moveTo(10, y);
+        sCtx.lineTo(240, y + Math.sin(i) * 1.5);
+        sCtx.stroke();
+      }
+      sCtx.restore();
+
+      sCtx.strokeStyle = "rgba(255, 246, 240, 0.72)";
+      sCtx.lineWidth = 1.8;
+      sCtx.stroke(dogPath);
+      sCtx.restore();
+
+      const initData = sCtx.getImageData(0, 0, scratchCanvas.width, scratchCanvas.height).data;
+      let opaque = 0;
+      for (let y = 0; y < scratchCanvas.height; y += 2) {
+        for (let x = 0; x < scratchCanvas.width; x += 2) {
+          if (initData[(y * scratchCanvas.width + x) * 4 + 3] >= 45) opaque++;
+        }
+      }
+      baseOpaquePixels = Math.max(1, opaque);
+    }
+
+    requestAnimationFrame(() => initScratchDoxie());
+    setTimeout(() => { if (!unlocked) envelopeShell.classList.add("floating"); }, 1450);
+
+    function spawnScratchSparks(clientX, clientY, count = 4) {
+      const cols = ["#ffb2d8", "#ffe2b0", "#fff4fa", "#ff84be"];
+      for (let i = 0; i < count; i++) {
+        scratchSparks.push({
+          x: clientX + (Math.random() - 0.5) * 14,
+          y: clientY + (Math.random() - 0.5) * 14,
+          vx: (Math.random() - 0.5) * 2.6,
+          vy: -0.7 - Math.random() * 1.9,
+          r: 1.0 + Math.random() * 2.0,
+          alpha: 0.95,
+          decay: 0.024 + Math.random() * 0.02,
+          color: cols[Math.floor(Math.random() * cols.length)]
+        });
+      }
+    }
+
+    function getLocalPos(e) {
+      const rect = scratchCanvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * sW,
+        y: ((e.clientY - rect.top) / rect.height) * sH
+      };
+    }
+
+    function scratchAt(pt, clientX, clientY) {
+      if (unlocked) return;
+      sCtx.save();
+      sCtx.globalCompositeOperation = "destination-out";
+      sCtx.lineCap = "round";
+      sCtx.lineJoin = "round";
+      sCtx.lineWidth = Math.max(18, Math.round(sW * 0.10));
+      sCtx.beginPath();
+      if (lastPt) {
+        sCtx.moveTo(lastPt.x, lastPt.y);
+        sCtx.lineTo(pt.x, pt.y);
+        sCtx.stroke();
+      } else {
+        sCtx.arc(pt.x, pt.y, Math.max(9, sW * 0.05), 0, Math.PI * 2);
+        sCtx.fill();
+      }
+      sCtx.restore();
+      lastPt = pt;
+      spawnScratchSparks(clientX, clientY, 3);
+      if (++checkCounter % 4 === 0) measureProgress();
+    }
+
+    function measureProgress() {
+      const img = sCtx.getImageData(0, 0, scratchCanvas.width, scratchCanvas.height).data;
+      let remaining = 0;
+      for (let y = 0; y < scratchCanvas.height; y += 2) {
+        for (let x = 0; x < scratchCanvas.width; x += 2) {
+          if (img[(y * scratchCanvas.width + x) * 4 + 3] >= 45) remaining++;
+        }
+      }
+      const scratchedRatio = Math.max(0, 1 - remaining / baseOpaquePixels);
+      const target = 0.91;
+      const pct = Math.min(100, Math.round((scratchedRatio / target) * 100));
+      progressBar.style.width = `${pct}%`;
+
+      if (pct >= 45 && pct < 82) hintText.textContent = "Sigue descubri√©ndolo entero‚Ä¶";
+      else if (pct >= 82 && pct < 100) hintText.textContent = "Faltan solo unos detalles‚Ä¶";
+
+      if (scratchedRatio >= target && !unlocked) {
+        unlocked = true;
+        isScratching = false;
+        progressBar.style.width = "100%";
+        hintWrap.classList.add("hidden");
+        scratchCanvas.classList.add("cleared");
+
+        const rect = scratchCanvas.getBoundingClientRect();
+        spawnScratchSparks(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 42);
+        playOpenChime();
+        launchSalvo();
+
+        setTimeout(() => {
+          envelopeShell.classList.remove("floating");
+          envelopeShell.classList.add("opening");
+        }, 720);
+
+        setTimeout(() => {
+          envelopeShell.classList.add("hidden");
+          letterBackdrop.classList.add("visible");
+          requestAnimationFrame(updateScrollCue);
+        }, 1820);
+      }
+    }
+
+    scratchCanvas.addEventListener("pointerdown", (e) => {
+      if (unlocked) return;
+      e.stopPropagation();
+      scratchCanvas.setPointerCapture(e.pointerId);
+      isScratching = true;
+      lastPt = null;
+      scratchAt(getLocalPos(e), e.clientX, e.clientY);
+    });
+    scratchCanvas.addEventListener("pointermove", (e) => {
+      if (!isScratching || unlocked) return;
+      e.stopPropagation();
+      scratchAt(getLocalPos(e), e.clientX, e.clientY);
+    });
+    const endScratch = () => {
+      if (isScratching && !unlocked) measureProgress();
+      isScratching = false;
+      lastPt = null;
+    };
+    scratchCanvas.addEventListener("pointerup", endScratch);
+    scratchCanvas.addEventListener("pointercancel", endScratch);
+
+    btnCloseLetter.addEventListener("click", () => {
+      letterBackdrop.classList.remove("visible");
+      btnReopen.classList.add("visible");
+    });
+    btnReopen.addEventListener("click", () => {
+      btnReopen.classList.remove("visible");
+      letterBackdrop.classList.add("visible");
+      requestAnimationFrame(updateScrollCue);
+    });
+  </script>
+</body>
+</html>
