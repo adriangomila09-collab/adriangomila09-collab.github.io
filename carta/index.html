@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Fin de A√±o</title>
+  <title>Fin de Año</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
@@ -43,7 +43,7 @@
     #skyCanvas { z-index: 1; }
     #sparkCanvas { z-index: 14; pointer-events: none; }
 
-    /* Escenario del sobre (en m√≥vil vertical se coloca en la franja superior-media
+    /* Escenario del sobre (en móvil vertical se coloca en la franja superior-media
        para dejar 100% visibles la Torre Eiffel a la izquierda y la Noria a la derecha) */
     .stage {
       position: fixed;
@@ -110,7 +110,7 @@
       transform-style: preserve-3d;
     }
 
-    /* Textura de papel artesanal de algod√≥n + motitas oro rosa sobre las solapas */
+    /* Textura de papel artesanal de algodón + motitas oro rosa sobre las solapas */
     .env-texture-layer {
       position: absolute;
       inset: 0;
@@ -245,7 +245,7 @@
     #scratchCanvas:active { cursor: grabbing; }
     #scratchCanvas.cleared { opacity: 0; }
 
-    /* Indicaci√≥n y barra de progreso */
+    /* Indicación y barra de progreso */
     .hint-wrap {
       margin-top: 14px;
       display: flex;
@@ -291,9 +291,9 @@
       transition: width 0.14s ease-out;
     }
 
-    /* Ajustes espec√≠ficos para M√ìVIL VERTICAL:
+    /* Ajustes específicos para MÓVIL VERTICAL:
        Sobre arriba-centro para dejar 100% libres la luna arriba,
-       la Torre Eiffel a la izquierda, la Noria a la derecha y el r√≠o abajo */
+       la Torre Eiffel a la izquierda, la Noria a la derecha y el río abajo */
     @media (max-aspect-ratio: 95/100) {
       .stage {
         justify-content: flex-start;
@@ -308,8 +308,8 @@
     }
 
     /* =========================================================================
-       CARTA DESPLEGADA: PAPEL ARTESANAL DE ALGOD√ìN CON MOTITAS ORO ROSA
-       Pensada para cartas largas en m√≥vil: scroll s√∫per c√≥modo + textura local
+       CARTA DESPLEGADA: PAPEL ARTESANAL DE ALGODÓN CON MOTITAS ORO ROSA
+       Pensada para cartas largas en móvil: scroll súper cómodo + textura local
        ========================================================================= */
     .letter-backdrop {
       position: fixed;
@@ -356,7 +356,7 @@
     }
     .letter-backdrop.visible .letter-paper { transform: translateY(0) scale(1); opacity: 1; }
 
-    /* Cabecera fija con el detallito del perro salchicha y bot√≥n cerrar */
+    /* Cabecera fija con el detallito del perro salchicha y botón cerrar */
     .letter-header {
       position: relative;
       flex-shrink: 0;
@@ -398,7 +398,7 @@
       background: linear-gradient(90deg, transparent, rgba(206, 138, 162, 0.62), transparent);
     }
 
-    /* Zona desplazable con textura local que acompa√±a el texto en cartas largas */
+    /* Zona desplazable con textura local que acompaña el texto en cartas largas */
     .letter-scroll {
       position: relative;
       flex: 1;
@@ -414,7 +414,7 @@
     .letter-scroll::-webkit-scrollbar { width: 5px; }
     .letter-scroll::-webkit-scrollbar-thumb { background: rgba(206, 138, 168, 0.45); border-radius: 999px; }
 
-    /* Letra ligada manuscrita c√≥moda para leer en m√≥vil */
+    /* Letra ligada manuscrita cómoda para leer en móvil */
     .letter-body {
       font-family: "Dancing Script", "Snell Roundhand", "Apple Chancery", cursive;
       font-weight: 500;
@@ -453,7 +453,7 @@
       margin-bottom: 2px;
     }
 
-    /* Aviso suave abajo si la carta es larga y hay m√°s texto por leer */
+    /* Aviso suave abajo si la carta es larga y hay más texto por leer */
     .scroll-cue {
       position: absolute;
       left: 10px;
@@ -654,7 +654,7 @@
     </div>
   </div>
 
-  <!-- Carta desplegada (papel artesanal preparado para cartas largas en m√≥vil) -->
+  <!-- Carta desplegada (papel artesanal preparado para cartas largas en móvil) -->
   <div class="letter-backdrop" id="letterBackdrop">
     <article class="letter-paper" id="letterPaper">
       <div class="letter-header">
@@ -665,33 +665,33 @@
           </svg>
           <span class="line"></span>
         </div>
-        <button class="letter-close" id="btnCloseLetter" aria-label="Cerrar carta" title="Ver los fuegos artificiales">‚úï</button>
+        <button class="letter-close" id="btnCloseLetter" aria-label="Cerrar carta" title="Ver los fuegos artificiales">✕</button>
       </div>
 
       <div class="letter-scroll" id="letterScroll">
         <!-- ===============================================================
-             TEXTO DE TU CARTA: sustituye los p√°rrafos y la firma por los tuyos
+             TEXTO DE TU CARTA: sustituye los párrafos y la firma por los tuyos
              =============================================================== -->
         <div class="letter-body" id="letterBody">
           <p class="letter-greeting">Hola gordiii</p>
-          <p>Com avui no puc estar amb tu en persona, he pensat colar-me una estona a sa teva pantalla i desitjar-te un feli√ß 2027.</p>
-          <p>Vull aprofitar tamb√© per dir-te lo orgull√≥s que estic d'haver conegut a una al¬∑lota tan agradable i carinyosa amb jo.</p>
-          <p>De ver que mai havia conegut a ning√∫ que m'anim√©s i confi√©s tant en jo; pot semblar algo menor, per√≤ √©s una de ses coses que m√©s valor i m√©s admir de tu.</p>
-          <p>A m√©s, me encanta es teu somriure, sa teva veu i, sobretot, es teus ullets, s√≥n preciosos, me qued atabalat quan mir una foto teva jsjs.</p>
-          <p>I me encanta quan me despert (anava a dir pes mat√≠, per√≤ no jajaja) i xerram una estona, i amb petits detalls i missatges m'alegres sa resta des dia.</p>
-          <p>Vull que s√†pigues que pots comptar amb jo per lo que sigui: si necessites ajuda per estudiar, te dedicar√© ses hores que facin falta. Si tens un mal dia i necessites desahogar-te, saps que ho pots fer amb jo. I, sobretot, si necessites una abra√ßada per oblidar-te de tot un moment, saps amb qui pots comptar jsjs.</p>
-          <p>Per aquest 2027 nom√©s deman poder passar-lo amb tu, tant as bons com as mals moments, seguir compartint momentets junts i intentar fer sa teva vida un poquet m√©s feli√ß.</p>
-          <p>Disfruta molt des cap d'any i sa resta de dies per Sevilla, per√≤ torna prest, que aqu√≠ t'espera una abra√ßada i un besito (des llargs jsjsjs).</p>
+          <p>Com avui no puc estar amb tu en persona, he pensat colar-me una estona a sa teva pantalla i desitjar-te un feliç 2027.</p>
+          <p>Vull aprofitar també per dir-te lo orgullós que estic d'haver conegut a una al·lota tan agradable i carinyosa amb jo.</p>
+          <p>De ver que mai havia conegut a ningú que m'animés i confiés tant en jo; pot semblar algo menor, però és una de ses coses que més valor i més admir de tu.</p>
+          <p>A més, me encanta es teu somriure, sa teva veu i, sobretot, es teus ullets, són preciosos, me qued atabalat quan mir una foto teva jsjs.</p>
+          <p>I me encanta quan me despert (anava a dir pes matí, però no jajaja) i xerram una estona, i amb petits detalls i missatges m'alegres sa resta des dia.</p>
+          <p>Vull que sàpigues que pots comptar amb jo per lo que sigui: si necessites ajuda per estudiar, te dedicaré ses hores que facin falta. Si tens un mal dia i necessites desahogar-te, saps que ho pots fer amb jo. I, sobretot, si necessites una abraçada per oblidar-te de tot un moment, saps amb qui pots comptar jsjs.</p>
+          <p>Per aquest 2027 només deman poder passar-lo amb tu, tant as bons com as mals moments, seguir compartint momentets junts i intentar fer sa teva vida un poquet més feliç.</p>
+          <p>Disfruta molt des cap d'any i sa resta de dies per Sevilla, però torna prest, que aquí t'espera una abraçada i un besito (des llargs jsjsjs).</p>
         </div>
 
         <div class="letter-sign" id="letterSign">
           <span class="sign-pre">Besitoss cuquiiii</span>
-          Adri√† ü¶ß
+          Adrià 🦧
         </div>
       </div>
 
       <div class="scroll-cue" id="scrollCue" aria-hidden="true">
-        <span>Desliza para seguir leyendo ‚Üì</span>
+        <span>Desliza para seguir leyendo ↓</span>
       </div>
     </article>
   </div>
@@ -700,11 +700,11 @@
 
   <script>
     /* =========================================================================
-       1. NOCHE DE PAR√çS EN FIN DE A√ëO (OPTIMIZADA PARA M√ìVIL VERTICAL Y ESCRITORIO)
-          - En m√≥vil vertical: cielo abierto arriba con luna creciente grande
+       1. NOCHE DE PARÍS EN FIN DE AÑO (OPTIMIZADA PARA MÓVIL VERTICAL Y ESCRITORIO)
+          - En móvil vertical: cielo abierto arriba con luna creciente grande
             al lado/encima de la Torre Eiffel + fuegos artificiales, sobre rosa
             en la franja superior-media y abajo 100% visibles la Torre Eiffel
-            (izquierda), la Noria girando (derecha) y el reflejo en el r√≠o.
+            (izquierda), la Noria girando (derecha) y el reflejo en el río.
           - En escritorio horizontal: Torre Eiffel + luna creciente a su lado
             a la izquierda, sobre en el centro y Noria iluminada a la derecha.
        ========================================================================= */
@@ -859,8 +859,8 @@
         gx = targetGx;
         gy = clamp(targetGy, 8, waterRow - 20);
       } else if (isPortrait) {
-        // En m√≥vil: fuegos principalmente en el cielo superior despejado (junto a la luna)
-        // y alg√∫n estallido detr√°s de los monumentos abajo
+        // En móvil: fuegos principalmente en el cielo superior despejado (junto a la luna)
+        // y algún estallido detrás de los monumentos abajo
         const pZones = [
           [0.64, 0.12], [0.80, 0.18], [0.50, 0.10],
           [0.72, 0.15], [0.46, 0.56], [0.82, 0.12]
@@ -998,7 +998,7 @@
       return (0.090 + 0.050 * Math.pow((0.228 - s) / 0.228, 1.35)) * wScale;
     }
 
-    // Tipograf√≠a pixel-art 5√ó7 para "FELIZ 2027" brillando sobre el agua
+    // Tipografía pixel-art 5×7 para "FELIZ 2027" brillando sobre el agua
     const PIX_FONT = {
       F: ["11111","10000","10000","11110","10000","10000","10000"],
       E: ["11111","10000","10000","11110","10000","10000","11111"],
@@ -1024,7 +1024,7 @@
       const waterH = ROWS - waterRow;
       const startY = waterRow + Math.max(2, Math.floor((waterH - scaledH) * 0.36));
 
-      // Suave oscurecimiento detr√°s de las letras para m√°xima legibilidad sobre los reflejos
+      // Suave oscurecimiento detrás de las letras para máxima legibilidad sobre los reflejos
       for (let y = startY - 1; y <= startY + scaledH + 1; y++) {
         if (y <= waterRow || y >= ROWS) continue;
         for (let x = startX - 2; x <= startX + scaledW + 1; x++) {
@@ -1077,7 +1077,7 @@
       const L = getSceneLayout();
       const { aspect, waterV, sc, eiffelU, eiffelH, eiffelWScale, moonU, moonV, moonR, wheelU, wheelR, wheelV } = L;
 
-      // 1) CIELO, LUNA CRECIENTE JUNTO A LA TORRE EIFFEL, ORILLA Y R√çO
+      // 1) CIELO, LUNA CRECIENTE JUNTO A LA TORRE EIFFEL, ORILLA Y RÍO
       for (let gy = 0; gy < ROWS; gy++) {
         const rowOff = gy * COLS;
         const v = (gy + 0.5) / ROWS;
@@ -1096,7 +1096,7 @@
               r = lerp(12, 34, f); g = lerp(20, 34, f); b = lerp(50, 74, f);
             }
 
-            // Resplandor c√°lido detr√°s de la Torre Eiffel y la Noria
+            // Resplandor cálido detrás de la Torre Eiffel y la Noria
             const dEifGlow = Math.hypot((u - eiffelU) * aspect, (v - (waterV - eiffelH * 0.35)) * 0.9);
             if (dEifGlow < 0.34 * sc) {
               const eg = Math.pow(1 - dEifGlow / (0.34 * sc), 2.2) * 0.34;
@@ -1163,7 +1163,7 @@
               }
             }
 
-            // Orilla limpia del r√≠o con farolas espaciadas
+            // Orilla limpia del río con farolas espaciadas
             const quayH = (u > 0.32 && u < 0.68)
               ? 2 + Math.floor(1.2 + Math.sin(u * 26) * 0.8 + Math.cos(u * 13) * 0.6)
               : 2;
@@ -1176,7 +1176,7 @@
               }
             }
           } else {
-            // AGUA DEL R√çO REFLEJANDO TORRE EIFFEL, NORIA, LUNA Y FUEGOS
+            // AGUA DEL RÍO REFLEJANDO TORRE EIFFEL, NORIA, LUNA Y FUEGOS
             const dyW = gy - waterRow;
             const wk = dyW / Math.max(1, ROWS - waterRow);
             r = lerp(11, 4, wk); g = lerp(18, 7, wk); b = lerp(42, 18, wk);
@@ -1254,7 +1254,7 @@
         }
       }
 
-      // 3) FUEGOS ARTIFICIALES CON COLAS LARGAS Y DOBLE N√öCLEO
+      // 3) FUEGOS ARTIFICIALES CON COLAS LARGAS Y DOBLE NÚCLEO
       for (let i = skyFlashes.length - 1; i >= 0; i--) {
         skyFlashes[i].alpha *= 0.93;
         if (skyFlashes[i].alpha < 0.015) skyFlashes.splice(i, 1);
@@ -1654,8 +1654,8 @@
       const pct = Math.min(100, Math.round((scratchedRatio / target) * 100));
       progressBar.style.width = `${pct}%`;
 
-      if (pct >= 45 && pct < 82) hintText.textContent = "Sigue descubri√©ndolo entero‚Ä¶";
-      else if (pct >= 82 && pct < 100) hintText.textContent = "Faltan solo unos detalles‚Ä¶";
+      if (pct >= 45 && pct < 82) hintText.textContent = "Sigue descubriéndolo entero…";
+      else if (pct >= 82 && pct < 100) hintText.textContent = "Faltan solo unos detalles…";
 
       if (scratchedRatio >= target && !unlocked) {
         unlocked = true;
